@@ -1,5 +1,5 @@
 import { db, uid } from './db'
-import type { Order, OrderItem, Product, SyncConfig, SyncSnapshot } from '../domain/types'
+import type { Order, OrderItem, PaymentDetails, Product, SyncConfig, SyncSnapshot } from '../domain/types'
 import { normalizeBackup, type BackupV5 } from '../domain/backup'
 import { applyOrderCancel, applySale, applyUndoSale, isSold, isValidProduct, isValidSellQty } from '../domain/inventory'
 
@@ -153,6 +153,14 @@ export async function cancelOrder(id: string) {
   })
 }
 
+export async function confirmOrderPayment(id: string, paymentProof: string) {
+  const order = await db.orders.get(id)
+  if (!order || order.deletedAt || order.status === 'cancelled') return
+  if (!paymentProof) throw new Error('Attach a payment proof first…')
+  const t = now()
+  await db.orders.put({ ...order, paymentProof, paidAt: order.paidAt ?? t, updatedAt: t })
+}
+
 export async function undoSale(id: string) {
   const product = await db.products.get(id)
   if (!product || product.deletedAt || !isSold(product)) return
@@ -202,6 +210,9 @@ export const deleteSetting = async (key: string) => {
 export const getSyncConfig = () => getSetting<SyncConfig>('sync')
 export const setSyncConfig = (config: SyncConfig) => setSetting('sync', config)
 export const deleteSyncConfig = () => deleteSetting('sync')
+
+export const getPaymentDetails = () => getSetting<PaymentDetails>('payment')
+export const setPaymentDetails = (details: PaymentDetails) => setSetting('payment', details)
 
 export async function getSyncSnapshot(deviceId: string): Promise<SyncSnapshot> {
   const products = await db.products.toArray()

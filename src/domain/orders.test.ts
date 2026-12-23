@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Order } from './types'
-import { canCancelOrder, formatAge, nextOrderAction, orderNumber, orderProfit, orderStatusLabel, orderTotal, orderUnits } from './orders'
+import { canCancelOrder, formatAge, nextOrderAction, orderNumber, orderProgress, orderProfit, orderStatusLabel, orderSteps, orderTotal, orderUnits } from './orders'
 
 const order = (patch: Partial<Order> = {}): Order => ({
   id: 'o1',
@@ -24,13 +24,30 @@ describe('orders', () => {
     expect(orderProfit(order())).toBe(13000)
   })
 
-  it('advances packed -> shipped -> delivered and stops at terminals', () => {
+  it('advances payment -> packed -> shipped -> delivered and stops at terminals', () => {
     const fresh = order()
-    expect(nextOrderAction(fresh)).toBe('pack')
-    expect(nextOrderAction({ ...fresh, packedAt: 5 })).toBe('ship')
-    expect(nextOrderAction({ ...fresh, status: 'shipped', packedAt: 5, shippedAt: 6 })).toBe('deliver')
+    expect(nextOrderAction(fresh)).toBe('payment')
+    expect(nextOrderAction({ ...fresh, paidAt: 4 })).toBe('pack')
+    expect(nextOrderAction({ ...fresh, paidAt: 4, packedAt: 5 })).toBe('ship')
+    expect(nextOrderAction({ ...fresh, paidAt: 4, packedAt: 5, status: 'shipped', shippedAt: 6 })).toBe('deliver')
     expect(nextOrderAction({ ...fresh, status: 'delivered' })).toBeNull()
     expect(nextOrderAction({ ...fresh, status: 'cancelled' })).toBeNull()
+  })
+
+  it('derives rail steps and progress from timestamps', () => {
+    const fresh = order()
+    expect(orderSteps(fresh).map(s => s.done)).toEqual([false, false, false, false])
+    expect(orderSteps(fresh)[0].current).toBe(true)
+    expect(orderProgress(fresh)).toBe(0)
+    const paid = order({ paidAt: 4 })
+    expect(orderSteps(paid).map(s => s.done)).toEqual([true, false, false, false])
+    expect(orderSteps(paid)[1].current).toBe(true)
+    expect(orderProgress(paid)).toBe(0)
+    const packed = order({ paidAt: 4, packedAt: 5 })
+    expect(orderProgress(packed)).toBeCloseTo(100 / 3)
+    const shipped = order({ paidAt: 4, packedAt: 5, shippedAt: 6, status: 'shipped' })
+    expect(orderProgress(shipped)).toBeCloseTo(200 / 3)
+    expect(orderProgress(order({ status: 'delivered', paidAt: 4, packedAt: 5, shippedAt: 6, deliveredAt: 7 }))).toBe(100)
   })
 
   it('only cancels open orders and labels status', () => {
@@ -38,8 +55,9 @@ describe('orders', () => {
     expect(canCancelOrder(order({ packedAt: 5 }))).toBe(true)
     expect(canCancelOrder(order({ status: 'shipped' }))).toBe(false)
     expect(canCancelOrder(order({ status: 'cancelled' }))).toBe(false)
-    expect(orderStatusLabel(order())).toBe('To pack')
-    expect(orderStatusLabel(order({ packedAt: 5 }))).toBe('Packed')
+    expect(orderStatusLabel(order())).toBe('Awaiting payment')
+    expect(orderStatusLabel(order({ paidAt: 4 }))).toBe('To pack')
+    expect(orderStatusLabel(order({ paidAt: 4, packedAt: 5 }))).toBe('Packed')
     expect(orderStatusLabel(order({ status: 'shipped' }))).toBe('Shipped')
     expect(orderStatusLabel(order({ status: 'delivered' }))).toBe('Delivered')
     expect(orderStatusLabel(order({ status: 'cancelled' }))).toBe('Cancelled')

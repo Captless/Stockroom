@@ -3,9 +3,11 @@ import { useData } from '../data/useData'
 import { cancelOrder, markOrderDelivered, markOrderPacked, markOrderShipped } from '../data/repository'
 import { coverImage } from '../domain/inventory'
 import { formatMoney } from '../domain/money'
-import { canCancelOrder, formatAge, isOpenOrder, itemTotal, nextOrderAction, orderNumber, orderProfit, orderStatusLabel, orderTotal, orderUnits } from '../domain/orders'
+import { actionLabel, canCancelOrder, formatAge, itemTotal, nextOrderAction, orderNumber, orderProfit, orderStatusLabel, orderTotal, orderUnits, type OrderAction } from '../domain/orders'
 import type { Order, Product } from '../domain/types'
 import { Button, ConfirmSheet, Field, Sheet } from '../components/ui'
+import { OrderRail } from '../components/OrderRail'
+import { PaymentProofSheet } from '../components/PaymentProofSheet'
 import { Loading } from './common'
 
 function ItemThumb({ product }: { product?: Product }) {
@@ -15,14 +17,13 @@ function ItemThumb({ product }: { product?: Product }) {
   </div>
 }
 
-function OrderCard({ order, products, busy, onShip, onCancel, onPack, onDeliver, history }: {
+function OrderCard({ order, products, busy, onAction, onPayment, onCancel, history }: {
   order: Order
   products: Product[]
   busy: boolean
-  onShip: () => void
+  onAction: (action: Exclude<OrderAction, null>) => void
+  onPayment: () => void
   onCancel: () => void
-  onPack: () => void
-  onDeliver: () => void
   history?: boolean
 }) {
   const action = nextOrderAction(order)
@@ -32,9 +33,10 @@ function OrderCard({ order, products, busy, onShip, onCancel, onPack, onDeliver,
     <div className="order-head">
       <div className="order-head-text">
         <p className="order-number">{orderNumber(order.number)}</p>
-        <p className="caption">{history ? `Updated ${formatAge(order.updatedAt)}` : order.status === 'to-ship' ? `Waiting ${formatAge(order.createdAt)}` : `Updated ${formatAge(order.updatedAt)}`}</p>
+        <p className="caption">{history ? `Updated ${formatAge(order.updatedAt)}` : order.status === 'shipped' ? `Shipped ${formatAge(order.shippedAt ?? order.updatedAt)}` : `Waiting ${formatAge(order.createdAt)}`}</p>
       </div>
-      <span className={`order-status order-status--${order.status}`}>{orderStatusLabel(order)}</span>
+      {history && <span className={`order-status order-status--${order.status}`}>{orderStatusLabel(order)}</span>}
+      {!history && !order.paidAt && <span className="order-status order-status--unpaid">Unpaid</span>}
     </div>
     {buyer && <p className="caption order-buyer">{buyer}</p>}
     {order.note && <p className="order-note">{order.note}</p>}
@@ -48,15 +50,18 @@ function OrderCard({ order, products, busy, onShip, onCancel, onPack, onDeliver,
         <span className="tabular order-item-total">{formatMoney(itemTotal(item))}</span>
       </li>)}
     </ul>}
+    {!history && <OrderRail order={order} />}
     <div className="order-summary">
       <span className="caption">{orderUnits(order)} unit{orderUnits(order) === 1 ? '' : 's'} · profit {formatMoney(orderProfit(order))}</span>
       <strong className="tabular">{formatMoney(orderTotal(order))}</strong>
     </div>
     {order.tracking && <p className="caption order-tracking">Tracking {order.tracking}</p>}
+    {order.paymentProof && <button type="button" className="payment-proof-link" onClick={onPayment}>
+      <img className="payment-thumb" src={order.paymentProof} alt="" width={48} height={48} />
+      <span className="caption">Payment proof · view</span>
+    </button>}
     {(action || (!history && canCancelOrder(order))) && <div className="order-actions">
-      {action === 'pack' && <Button onClick={onPack} disabled={busy}>Mark packed</Button>}
-      {action === 'ship' && <Button onClick={onShip} disabled={busy}>Mark shipped</Button>}
-      {action === 'deliver' && <Button onClick={onDeliver} disabled={busy}>Delivered</Button>}
+      {action && <Button onClick={() => onAction(action)} disabled={busy}>{actionLabel(action)}</Button>}
       {!history && canCancelOrder(order) && <Button variant="text" onClick={onCancel} disabled={busy}>Cancel order</Button>}
     </div>}
   </li>
@@ -65,14 +70,17 @@ function OrderCard({ order, products, busy, onShip, onCancel, onPack, onDeliver,
 export function ToShip({ notify }: { notify: (m: string) => void }) {
   const data = useData()
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [paying, setPaying] = useState<Order | null>(null)
   const [cancelling, setCancelling] = useState<Order | null>(null)
   const [shipping, setShipping] = useState<Order | null>(null)
   const [tracking, setTracking] = useState('')
 
   if (!data) return <Loading />
   const { products, orders } = data
-  const open = orders.filter(isOpenOrder)
-  const history = orders.filter(o => !isOpenOrder(o))
+  const needsAction = orders.filter(o => o.status === 'to-ship')
+  const inTransit = orders.filter(o => o.status === 'shipped')
+  const history = orders.filter(o => o.status === 'delivered' || o.status === 'cancelled')
+  const openCount = needsAction.length + inTransit.length
 
   async function run(order: Order, work: () => Promise<void>, message: string) {
     setBusyId(order.id)
@@ -93,43 +101,49 @@ export function ToShip({ notify }: { notify: (m: string) => void }) {
     setTracking(order.tracking ?? '')
   }
 
+  function handleAction(order: Order, action: Exclude<OrderAction, null>) {
+    if (action === 'payment') setPaying(order)
+    else if (action === 'pack') void run(order, () => markOrderPacked(order.id), `Order ${orderNumber(order.number)} packed…`)
+    else if (action === 'ship') openShip(order)
+    else void run(order, () => markOrderDelivered(order.id), `Order ${orderNumber(order.number)} delivered…`)
+  }
+
   async function confirmShip(e: React.FormEvent) {
     e.preventDefault()
     if (!shipping) return
     await run(shipping, () => markOrderShipped(shipping.id, tracking), `Order ${orderNumber(shipping.number)} shipped…`)
   }
 
+  const card = (order: Order, isHistory = false) => <OrderCard
+    key={order.id}
+    order={order}
+    products={products}
+    busy={busyId === order.id}
+    history={isHistory}
+    onAction={action => handleAction(order, action)}
+    onPayment={() => setPaying(order)}
+    onCancel={() => setCancelling(order)}
+  />
+
   return <div className="orders-page">
-    <div className="page-head"><h1>To ship</h1><p className="caption">{open.length} open order{open.length === 1 ? '' : 's'}</p></div>
+    <div className="page-head"><h1>To ship</h1><p className="caption">{openCount} open order{openCount === 1 ? '' : 's'}</p></div>
+
     <section className="orders-section">
-      <div className="list-heading"><h2>Open · {open.length}</h2></div>
-      {open.length
-        ? <ul className="order-list">{open.map(order => <OrderCard
-          key={order.id}
-          order={order}
-          products={products}
-          busy={busyId === order.id}
-          onPack={() => void run(order, () => markOrderPacked(order.id), `Order ${orderNumber(order.number)} packed…`)}
-          onShip={() => openShip(order)}
-          onDeliver={() => void run(order, () => markOrderDelivered(order.id), `Order ${orderNumber(order.number)} delivered…`)}
-          onCancel={() => setCancelling(order)}
-        />)}</ul>
-        : <p className="empty">No orders to ship. Sales start in Inventory.</p>}
+      <div className="list-heading"><h2>Needs action · {needsAction.length}</h2></div>
+      {needsAction.length ? <ul className="order-list">{needsAction.map(order => card(order))}</ul> : <p className="empty">No orders waiting. Sales start in Inventory.</p>}
     </section>
+
+    {inTransit.length > 0 && <section className="orders-section">
+      <div className="list-heading"><h2>In transit · {inTransit.length}</h2></div>
+      <ul className="order-list">{inTransit.map(order => card(order))}</ul>
+    </section>}
+
     {history.length > 0 && <section className="orders-section">
       <div className="list-heading"><h2>History · {history.length}</h2></div>
-      <ul className="order-list">{history.map(order => <OrderCard
-        key={order.id}
-        order={order}
-        products={products}
-        busy={false}
-        history
-        onPack={() => {}}
-        onShip={() => {}}
-        onDeliver={() => void run(order, () => markOrderDelivered(order.id), `Order ${orderNumber(order.number)} delivered…`)}
-        onCancel={() => {}}
-      />)}</ul>
+      <ul className="order-list">{history.map(order => card(order, true))}</ul>
     </section>}
+
+    <PaymentProofSheet order={paying} onClose={() => setPaying(null)} notify={notify} />
 
     <ConfirmSheet open={!!cancelling} onClose={() => setCancelling(null)} title="Cancel order" confirmLabel="Yes, cancel order" onConfirm={() => cancelling && void run(cancelling, () => cancelOrder(cancelling.id), `Order ${orderNumber(cancelling.number)} cancelled…`)} loading={!!cancelling && busyId === cancelling.id}>
       {cancelling && <>

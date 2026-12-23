@@ -116,7 +116,7 @@ export default function App() {
       </header>
       {tab === 'inventory' && <Inventory notify={notify} />}
       {tab === 'to-ship' && <ToShip notify={notify} />}
-      {tab === 'settings' && <Settings onSync={() => openPanel('sync')} onBackup={() => openPanel('backup')} onClear={() => openPanel('clear')} />}
+      {tab === 'settings' && <Settings notify={notify} onSync={() => openPanel('sync')} onBackup={() => openPanel('backup')} onClear={() => openPanel('clear')} />}
     </main>
     <Toast message={toast} />
     {SYNC_ENABLED && <SyncSheet open={panel === 'sync'} onClose={closeAll} notify={notify} syncing={syncing} />}

@@ -34,6 +34,8 @@ export interface Order {
   contact?: string
   note?: string
   tracking?: string
+  paymentProof?: string
+  paidAt?: Timestamp
   packedAt?: Timestamp
   shippedAt?: Timestamp
   deliveredAt?: Timestamp
@@ -41,6 +43,13 @@ export interface Order {
   createdAt: Timestamp
   updatedAt: Timestamp
   deletedAt?: Timestamp
+}
+
+export interface PaymentDetails {
+  qr?: string
+  bankName?: string
+  accountName?: string
+  accountNumber?: string
 }
 
 export interface Product {

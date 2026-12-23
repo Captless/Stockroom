@@ -20,22 +20,71 @@ export const isOpenOrder = (order: Order): boolean =>
 
 export const canCancelOrder = (order: Order): boolean => order.status === 'to-ship' && !order.deletedAt
 
-export const canMarkShipped = (order: Order): boolean => order.status === 'to-ship' && !order.deletedAt
+// Orders already packed or shipped from older versions count as paid.
+export const isPaymentDone = (order: Order): boolean =>
+  !!order.paidAt || !!order.packedAt || !!order.shippedAt || order.status === 'delivered'
 
-export const canMarkDelivered = (order: Order): boolean => order.status === 'shipped' && !order.deletedAt
-
-export type OrderAction = 'pack' | 'ship' | 'deliver' | null
+export type OrderAction = 'payment' | 'pack' | 'ship' | 'deliver' | null
 
 export function nextOrderAction(order: Order): OrderAction {
   if (order.deletedAt || order.status === 'cancelled' || order.status === 'delivered') return null
+  if (!isPaymentDone(order)) return 'payment'
   if (order.status === 'shipped') return 'deliver'
   return order.packedAt ? 'ship' : 'pack'
+}
+
+export const actionLabel = (action: Exclude<OrderAction, null>): string => {
+  switch (action) {
+    case 'payment': return 'Add payment proof'
+    case 'pack': return 'Pack order'
+    case 'ship': return 'Ship order'
+    case 'deliver': return 'Mark delivered'
+  }
+}
+
+export type OrderStepKey = 'payment' | 'packed' | 'shipped' | 'delivered'
+
+export interface OrderStep {
+  key: OrderStepKey
+  label: string
+  done: boolean
+  current: boolean
+}
+
+const stepDefs: { key: OrderStepKey; label: string }[] = [
+  { key: 'payment', label: 'Payment' },
+  { key: 'packed', label: 'Packed' },
+  { key: 'shipped', label: 'Shipped' },
+  { key: 'delivered', label: 'Delivered' },
+]
+
+export function orderSteps(order: Order): OrderStep[] {
+  const done: Record<OrderStepKey, boolean> = {
+    payment: isPaymentDone(order),
+    packed: !!order.packedAt,
+    shipped: !!order.shippedAt || order.status === 'delivered',
+    delivered: order.status === 'delivered',
+  }
+  const currentIndex = stepDefs.findIndex(step => !done[step.key])
+  return stepDefs.map((step, i) => ({
+    ...step,
+    done: done[step.key],
+    current: i === currentIndex && order.status !== 'cancelled',
+  }))
+}
+
+export function orderProgress(order: Order): number {
+  if (order.status === 'delivered') return 100
+  const steps = orderSteps(order)
+  const done = steps.filter(step => step.done).length
+  return Math.max(0, Math.min(100, ((done - 1) / (steps.length - 1)) * 100))
 }
 
 export function orderStatusLabel(order: Order): string {
   if (order.status === 'cancelled') return 'Cancelled'
   if (order.status === 'delivered') return 'Delivered'
   if (order.status === 'shipped') return 'Shipped'
+  if (!isPaymentDone(order)) return 'Awaiting payment'
   return order.packedAt ? 'Packed' : 'To pack'
 }
 

@@ -9,6 +9,8 @@ const state = vi.hoisted(() => ({ orders: [] as Order[], products: [] as Product
 vi.mock('../data/useData', () => ({ useData: () => ({ products: state.products, orders: state.orders, sync: undefined }) }))
 vi.mock('../data/repository', () => ({
   cancelOrder: vi.fn(async () => {}),
+  confirmOrderPayment: vi.fn(async () => {}),
+  getPaymentDetails: vi.fn(async () => undefined),
   markOrderDelivered: vi.fn(async () => {}),
   markOrderPacked: vi.fn(async () => {}),
   markOrderShipped: vi.fn(async () => {}),
@@ -19,6 +21,7 @@ const order = (patch: Partial<Order> = {}): Order => ({
   number: 1,
   status: 'to-ship',
   items: [{ productId: 'p1', title: 'Jacket', qty: 1, salePrice: 15000, costPrice: 10000 }],
+  paidAt: 1,
   createdAt: Date.now() - 3_600_000,
   updatedAt: Date.now() - 3_600_000,
   ...patch,
@@ -34,15 +37,23 @@ describe('ToShip', () => {
   it('marks an order packed', async () => {
     const notify = vi.fn()
     render(<ToShip notify={notify} />)
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Mark packed' })) })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Pack order' })) })
     expect(markOrderPacked).toHaveBeenCalledWith('o1')
     expect(notify).toHaveBeenCalledWith('Order #0001 packed…')
+  })
+
+  it('asks for payment proof before packing an unpaid order', async () => {
+    state.orders = [order({ paidAt: undefined })]
+    render(<ToShip notify={() => {}} />)
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Add payment proof' })) })
+    expect(screen.getByRole('dialog').textContent).toContain('Payment proof')
+    expect(markOrderPacked).not.toHaveBeenCalled()
   })
 
   it('ships with an optional tracking number', async () => {
     state.orders = [order({ packedAt: 5 })]
     render(<ToShip notify={() => {}} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Mark shipped' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ship order' }))
     const sheet = screen.getByRole('dialog')
     fireEvent.change(within(sheet).getByLabelText('Tracking number (optional)'), { target: { value: 'TRACK123' } })
     await act(async () => { fireEvent.click(within(sheet).getByRole('button', { name: 'Mark shipped' })) })
@@ -60,7 +71,7 @@ describe('ToShip', () => {
   it('marks a shipped order delivered', async () => {
     state.orders = [order({ status: 'shipped', packedAt: 4, shippedAt: 5 })]
     render(<ToShip notify={() => {}} />)
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Delivered' })) })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Mark delivered' })) })
     expect(markOrderDelivered).toHaveBeenCalledWith('o1')
   })
 })
