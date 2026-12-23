@@ -1,10 +1,12 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { Product, Setting } from '../domain/types'
+import type { Order, Product, Setting } from '../domain/types'
 
 export const uid = () => crypto.randomUUID()
 
+// Keep the legacy database name so existing SolidTipid data migrates in place.
 export const db = new Dexie('SolidTipid') as Dexie & {
   products: EntityTable<Product, 'id'>
+  orders: EntityTable<Order, 'id'>
   settings: EntityTable<Setting, 'key'>
 }
 
@@ -69,5 +71,11 @@ db.version(5).stores({
   transactions: null,
   purchaseDetails: null,
   products: 'id, title, soldAt',
+  settings: 'key',
+})
+
+db.version(6).stores({
+  products: 'id, title, soldAt',
+  orders: 'id, status, createdAt',
   settings: 'key',
 })

@@ -5,6 +5,6 @@ import App from './App'
 import './styles/global.css'
 import './styles/components.css'
 
-registerSW({ onOfflineReady() { console.info('SolidTipid ready for offline use…') } })
+registerSW({ onOfflineReady() { console.info('Stockroom ready for offline use…') } })
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)

@@ -2,6 +2,7 @@ import type { SyncBlob, SyncConfig, SyncSnapshot } from '../domain/types'
 import { applySyncSnapshot, deleteSyncConfig, getSyncConfig, getSyncSnapshot, setSyncConfig } from '../data/repository'
 import { decryptSnapshot, deriveSyncSecrets, encryptSnapshot, generateSyncCode, isValidSyncCode, normalizeSyncCode } from './crypto'
 import { mergeSnapshots } from './merge'
+import { SYNC_ENABLED } from './config'
 
 const API = import.meta.env.VITE_SYNC_API ?? '/api/sync'
 
@@ -56,6 +57,7 @@ export async function joinSync(input: string): Promise<string> {
 }
 
 export async function syncNow(): Promise<SyncResult | null> {
+  if (!SYNC_ENABLED) return null
   if (inFlight) return inFlight
   inFlight = runSync().finally(() => { inFlight = null })
   return inFlight

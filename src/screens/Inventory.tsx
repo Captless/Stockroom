@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useData } from '../data/useData'
-import { sellProduct, undoSale } from '../data/repository'
-import { coverImage, filterProducts, hasSales, isSold, periodProfit, productProfit, saleEvents, soldQty, type ProfitPeriod, type StockFilter } from '../domain/inventory'
+import { cancelOrder, undoSale } from '../data/repository'
+import { coverImage, filterProducts, hasSales, isSold, lastSaleEvent, periodProfit, productProfit, saleEvents, soldQty, type ProfitPeriod, type StockFilter } from '../domain/inventory'
 import { formatMoney } from '../domain/money'
+import { orderNumber } from '../domain/orders'
 import type { Product } from '../domain/types'
-import { syncNow } from '../sync/client'
 import { Button, Choice, ConfirmSheet } from '../components/ui'
-import { BulkSellSheet } from '../components/BulkSellSheet'
+import { CheckoutSheet } from '../components/CheckoutSheet'
 import { ImagePreview } from '../components/ImagePreview'
 import { ProductForm } from '../components/ProductForm'
-import { SellSheet } from '../components/SellSheet'
 import { Loading } from './common'
 
 type ViewMode = 'grid' | 'list'
@@ -63,12 +62,11 @@ export function Inventory({ notify }: { notify: (m: string) => void }) {
   const [view, setView] = useState<ViewMode>(readView)
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
-  const [bulkOpen, setBulkOpen] = useState(false)
+  const [checkoutProducts, setCheckoutProducts] = useState<Product[] | null>(null)
   const [undoing, setUndoing] = useState<Product | null>(null)
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<Product | null>(null)
   const [previewing, setPreviewing] = useState<Product | null>(null)
-  const [selling, setSelling] = useState<Product | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
 
   function sync(patch: Record<string, string>) {
@@ -109,10 +107,17 @@ export function Inventory({ notify }: { notify: (m: string) => void }) {
     if (!undoing) return
     setBusyId(undoing.id)
     try {
-      await undoSale(undoing.id)
-      notify('Sale undone…')
+      const last = lastSaleEvent(undoing)
+      if (last?.orderId) {
+        await cancelOrder(last.orderId)
+        notify('Order cancelled…')
+      } else {
+        await undoSale(undoing.id)
+        notify('Sale undone…')
+      }
       setUndoing(null)
-      void syncNow()
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not undo sale.')
     } finally {
       setBusyId(null)
     }
@@ -127,26 +132,23 @@ export function Inventory({ notify }: { notify: (m: string) => void }) {
     setSelected([])
   }
 
-  async function handleSale(product: Product) {
+  function handleSale(product: Product) {
     if (busyId) return
     if (isSold(product)) {
-      setUndoing(product)
-    } else if (product.stock > 1) {
-      setSelling(product)
-    } else {
-      setBusyId(product.id)
-      try {
-        await sellProduct(product.id, 1)
-        notify('Product sold…')
-        void syncNow()
-      } finally {
-        setBusyId(null)
+      const last = lastSaleEvent(product)
+      const order = last?.orderId ? data?.orders.find(o => o.id === last.orderId) : undefined
+      if (order && order.status !== 'to-ship') {
+        notify('Order already shipped. No undo.')
+        return
       }
+      setUndoing(product)
+    } else {
+      setCheckoutProducts([product])
     }
   }
 
   if (!data) return <Loading />
-  const { products } = data
+  const { products, orders } = data
   const visible = filterProducts(products, query, filter)
   const sold = products.filter(hasSales).length
   const hasFilters = !!query.trim() || filter !== 'all'
@@ -156,6 +158,8 @@ export function Inventory({ notify }: { notify: (m: string) => void }) {
   const profit = periodProfit(products, period)
   const periodLabel = profitOptions.find(o => o.value === period)?.label ?? 'All time'
   const undoEvents = undoing ? saleEvents(undoing) : []
+  const undoLast = undoing ? lastSaleEvent(undoing) : undefined
+  const undoOrder = undoLast?.orderId ? orders.find(o => o.id === undoLast.orderId) : undefined
   const undoQty = undoEvents[undoEvents.length - 1]?.qty ?? 1
   const undoThumb = undoing ? coverImage(undoing) : undefined
 
@@ -185,7 +189,7 @@ export function Inventory({ notify }: { notify: (m: string) => void }) {
         <div className="list-heading-actions">
           {selecting ? <>
             <Button variant="text" onClick={exitSelect}>Cancel</Button>
-            <Button onClick={() => setBulkOpen(true)} disabled={!selected.length}>Sell selected</Button>
+            <Button onClick={() => setCheckoutProducts(products.filter(p => selected.includes(p.id) && p.stock > 0))} disabled={!selected.length}>Sell selected</Button>
           </> : <>
             <Choice<ViewMode> label="Product view" value={view} options={[
               { value: 'grid', label: 'Grid' },
@@ -202,7 +206,7 @@ export function Inventory({ notify }: { notify: (m: string) => void }) {
           const soldCount = soldOut ? 0 : soldQty(p)
           const profitClass = `tabular ${itemProfit >= 0 ? 'positive' : 'negative'}`
           const profitText = `${itemProfit >= 0 ? '+' : '-'}${formatMoney(Math.abs(itemProfit))}`
-          const sellButton = <Button className="btn--sell" variant={soldOut ? 'text' : 'primary'} onClick={() => void handleSale(p)} disabled={busyId === p.id}>{soldOut ? 'Undo sale' : 'SOLD'}</Button>
+          const sellButton = <Button className="btn--sell" variant={soldOut ? 'text' : 'primary'} onClick={() => handleSale(p)} disabled={busyId === p.id}>{soldOut ? 'Undo sale' : 'SOLD'}</Button>
           const checked = selected.includes(p.id)
           const selectProps = selecting ? (soldOut ? null : { checked, onToggle: () => toggleSelect(p.id) }) : undefined
           const titleButton = selecting
@@ -263,12 +267,13 @@ export function Inventory({ notify }: { notify: (m: string) => void }) {
             <p className="caption">Stock {undoing.stock} · Sold {soldQty(undoing)}</p>
           </div>
         </div>
-        <p className="caption">This restores the last sale ({undoQty} unit{undoQty === 1 ? '' : 's'}) to stock and clears the sold status.</p>
+        {undoOrder
+          ? <p className="caption">This cancels order {orderNumber(undoOrder.number)} and restores all its items to stock.</p>
+          : <p className="caption">This restores the last sale ({undoQty} unit{undoQty === 1 ? '' : 's'}) to stock and clears the sold status.</p>}
       </>}
     </ConfirmSheet>
-    <BulkSellSheet products={bulkOpen ? products.filter(p => selected.includes(p.id) && p.stock > 0) : null} onClose={() => { setBulkOpen(false); exitSelect() }} notify={notify} />
+    <CheckoutSheet products={checkoutProducts} onClose={() => { setCheckoutProducts(null); exitSelect() }} notify={notify} />
     <ImagePreview product={previewing} onClose={() => setPreviewing(null)} onEdit={() => { const p = previewing; setPreviewing(null); setEditing(p) }} />
     <ProductForm key={editing?.id ?? 'new'} open={adding || !!editing} onClose={() => { setAdding(false); setEditing(null) }} notify={notify} editing={editing ?? undefined} />
-    <SellSheet product={selling} onClose={() => setSelling(null)} notify={notify} />
   </>
 }

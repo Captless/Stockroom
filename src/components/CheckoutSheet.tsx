@@ -1,23 +1,29 @@
 import { useEffect, useState } from 'react'
 import { coverImage, isValidSellQty } from '../domain/inventory'
 import { formatMoney } from '../domain/money'
+import { orderNumber } from '../domain/orders'
 import type { Product } from '../domain/types'
-import { sellProducts } from '../data/repository'
-import { syncNow } from '../sync/client'
-import { Button, Sheet } from './ui'
+import { checkout, type BuyerInput } from '../data/repository'
+import { Button, Field, Sheet } from './ui'
 
-export function BulkSellSheet({ products, onClose, notify }: {
+const PLATFORMS = ['Shopee', 'TikTok Shop', 'Facebook', 'Instagram', 'Carousell', 'Walk-in']
+
+const emptyBuyer: BuyerInput = { customer: '', platform: '', contact: '', note: '' }
+
+export function CheckoutSheet({ products, onClose, notify }: {
   products: Product[] | null
   onClose: () => void
   notify: (m: string) => void
 }) {
   const [qtys, setQtys] = useState<Record<string, string>>({})
+  const [buyer, setBuyer] = useState<BuyerInput>(emptyBuyer)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     if (!products) return
     setQtys(Object.fromEntries(products.map(p => [p.id, '1'])))
+    setBuyer(emptyBuyer)
     setError('')
   }, [products])
 
@@ -39,6 +45,10 @@ export function BulkSellSheet({ products, onClose, notify }: {
     setQty(p.id, String(Math.min(p.stock, Math.max(1, current + delta))))
   }
 
+  function setBuyerField(key: keyof BuyerInput, value: string) {
+    setBuyer(prev => ({ ...prev, [key]: value }))
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     const invalid = rows.find(r => !isValidSellQty(r.qty, r.product.stock))
@@ -48,18 +58,17 @@ export function BulkSellSheet({ products, onClose, notify }: {
     }
     setSaving(true)
     try {
-      await sellProducts(rows.map(r => ({ id: r.product.id, qty: r.qty })))
-      notify(`Sold ${units} unit${units === 1 ? '' : 's'}…`)
+      const order = await checkout(rows.map(r => ({ productId: r.product.id, qty: r.qty })), buyer)
+      notify(`Order ${orderNumber(order.number)} created…`)
       onClose()
-      void syncNow()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not record sales.')
+      setError(err instanceof Error ? err.message : 'Could not complete sale.')
     } finally {
       setSaving(false)
     }
   }
 
-  return <Sheet open onClose={onClose} title="Sell selected">
+  return <Sheet open onClose={onClose} title={rows.length === 1 ? 'Checkout item' : 'Checkout items'}>
     <form className="form" onSubmit={submit} noValidate>
       <ul className="bulk-list">
         {rows.map(({ product: p, qty }) => {
@@ -81,16 +90,37 @@ export function BulkSellSheet({ products, onClose, notify }: {
           </li>
         })}
       </ul>
+
+      <div className="checkout-buyer">
+        <p className="caption">Buyer details · optional</p>
+        <div className="form-grid">
+          <Field label="Username / handle" htmlFor="checkout-customer">
+            <input id="checkout-customer" className="control" autoComplete="off" value={buyer.customer ?? ''} onChange={e => setBuyerField('customer', e.target.value)} placeholder="e.g. @jane" />
+          </Field>
+          <Field label="Platform" htmlFor="checkout-platform">
+            <input id="checkout-platform" className="control" autoComplete="off" list="platform-options" value={buyer.platform ?? ''} onChange={e => setBuyerField('platform', e.target.value)} placeholder="e.g. Shopee" />
+            <datalist id="platform-options">{PLATFORMS.map(p => <option key={p} value={p} />)}</datalist>
+          </Field>
+        </div>
+        <Field label="Contact number" htmlFor="checkout-contact">
+          <input id="checkout-contact" className="control" type="tel" inputMode="tel" autoComplete="off" value={buyer.contact ?? ''} onChange={e => setBuyerField('contact', e.target.value)} placeholder="e.g. 0917 000 0000" />
+        </Field>
+        <Field label="Note" htmlFor="checkout-note">
+          <textarea id="checkout-note" className="control" rows={2} value={buyer.note ?? ''} onChange={e => setBuyerField('note', e.target.value)} placeholder="Parcel notes, color, size…" />
+        </Field>
+      </div>
+
       <div className="sell-summary caption" aria-live="polite">
         {allValid ? <>
           <span>{units} unit{units === 1 ? '' : 's'} · profit {formatMoney(profit)}</span>
           <strong className="tabular">{formatMoney(revenue)}</strong>
+          <span className="sell-note">Stock comes off now. The order waits in To ship.</span>
         </> : <span>Fix the quantities above to continue…</span>}
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="form-actions">
         <Button variant="text" onClick={onClose}>Cancel</Button>
-        <Button type="submit" loading={saving} disabled={!allValid}>Sell {units || ''} item{units === 1 ? '' : 's'}</Button>
+        <Button type="submit" loading={saving} disabled={!allValid}>Complete sale</Button>
       </div>
     </form>
   </Sheet>

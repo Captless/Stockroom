@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Product } from './types'
-import { applySale, applyUndoSale, coverImage, filterProducts, hasSales, isSold, isValidProduct, isValidSellQty, moveImage, periodProfit, productImages, productProfit, saleEvents, soldQty } from './inventory'
+import { applyOrderCancel, applySale, applyUndoSale, coverImage, filterProducts, hasSales, isSold, isValidProduct, isValidSellQty, lastSaleEvent, moveImage, periodProfit, productImages, productProfit, saleEvents, soldQty } from './inventory'
 
 const product = (id: string, patch: Partial<Product> = {}): Product => ({
   id, title: id, description: '', costPrice: 10000, salePrice: 15000,
@@ -69,6 +69,21 @@ describe('inventory', () => {
     const marked = product('marked', { stock: 3, soldAt: 5 })
     expect(saleEvents(marked)).toEqual([])
     expect(applyUndoSale(marked, 20).stock).toBe(3)
+  })
+
+  it('tags order sales and restores stock when the order is cancelled', () => {
+    let p = product('p', { stock: 5 })
+    p = applySale(p, 2, 10, 'order-a')
+    expect(lastSaleEvent(p)?.orderId).toBe('order-a')
+    p = applySale(p, 1, 20, 'order-b')
+    p = applySale(p, 1, 30, 'order-a')
+    expect(p.stock).toBe(1)
+    const cancelled = applyOrderCancel(p, 'order-a', 40)
+    expect(cancelled.stock).toBe(4)
+    expect(soldQty(cancelled)).toBe(1)
+    expect(saleEvents(cancelled).map(e => e.orderId)).toEqual(['order-b'])
+    expect(lastSaleEvent(cancelled)?.qty).toBe(1)
+    expect(applyOrderCancel(cancelled, 'missing', 50)).toBe(cancelled)
   })
 
   it('computes period profit from recorded sale prices and timestamps', () => {

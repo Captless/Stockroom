@@ -11,6 +11,36 @@ export interface SaleEvent {
   salePrice: number
   costPrice: number
   soldAt: Timestamp
+  orderId?: ID
+}
+
+export type OrderStatus = 'to-ship' | 'shipped' | 'delivered' | 'cancelled'
+
+export interface OrderItem {
+  productId: ID
+  title: string
+  qty: number
+  salePrice: number
+  costPrice: number
+}
+
+export interface Order {
+  id: ID
+  number: number
+  status: OrderStatus
+  items: OrderItem[]
+  customer?: string
+  platform?: string
+  contact?: string
+  note?: string
+  tracking?: string
+  packedAt?: Timestamp
+  shippedAt?: Timestamp
+  deliveredAt?: Timestamp
+  cancelledAt?: Timestamp
+  createdAt: Timestamp
+  updatedAt: Timestamp
+  deletedAt?: Timestamp
 }
 
 export interface Product {

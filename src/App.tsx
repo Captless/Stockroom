@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { clearAllData, exportData, importData, type Backup } from './data/repository'
+import { clearAllData, exportData, importData } from './data/repository'
 import { useData } from './data/useData'
 import { Button, Choice, Refresh, Sheet, Toast } from './components/ui'
 import { SyncSheet } from './components/SyncSheet'
 import { Inventory } from './screens/Inventory'
 import { Settings } from './screens/Settings'
+import { ToShip } from './screens/ToShip'
 import { syncNow } from './sync/client'
+import { SYNC_ENABLED } from './sync/config'
+import { isOpenOrder } from './domain/orders'
 
-type Tab = 'inventory' | 'settings'
-const tabs: { value: Tab; label: string }[] = [
-  { value: 'inventory', label: 'Inventory' },
-  { value: 'settings', label: 'Settings' },
-]
-const readTab = (): Tab => location.hash.slice(1) === 'settings' ? 'settings' : 'inventory'
+type Tab = 'inventory' | 'to-ship' | 'settings'
+const readTab = (): Tab => {
+  const hash = location.hash.slice(1)
+  return hash === 'settings' ? 'settings' : hash === 'to-ship' ? 'to-ship' : 'inventory'
+}
 type Panel = 'sync' | 'backup' | 'clear' | null
 
 export default function App() {
@@ -27,6 +29,12 @@ export default function App() {
   const [syncing, setSyncing] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const data = useData()
+  const openOrders = data ? data.orders.filter(isOpenOrder).length : 0
+  const tabs: { value: Tab; label: string; badge?: number }[] = [
+    { value: 'inventory', label: 'Inventory' },
+    { value: 'to-ship', label: 'To ship', badge: openOrders },
+    { value: 'settings', label: 'Settings' },
+  ]
   const dataSignature = useMemo(() => {
     if (!data) return ''
     return data.products.map(p => `${p.id}:${p.updatedAt}`).sort().join(',')
@@ -40,6 +48,7 @@ export default function App() {
   }
 
   useEffect(() => {
+    if (!SYNC_ENABLED) return
     void syncNow().catch(() => {})
     const onVisible = () => { if (document.visibilityState === 'visible') void syncNow().catch(() => {}) }
     document.addEventListener('visibilitychange', onVisible)
@@ -47,7 +56,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (!dataSignature || syncing || dataSignature === lastSignature.current) return
+    if (!SYNC_ENABLED || !dataSignature || syncing || dataSignature === lastSignature.current) return
     lastSignature.current = dataSignature
     setSyncing(true)
     void syncNow().then(() => setSyncing(false)).catch(() => setSyncing(false))
@@ -72,14 +81,14 @@ export default function App() {
   async function doExport() {
     const backup = await exportData()
     const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }))
-    const a = document.createElement('a'); a.href = url; a.download = `solidtipid-${new Date().toISOString().slice(0, 10)}.json`; a.click()
+    const a = document.createElement('a'); a.href = url; a.download = `stockroom-${new Date().toISOString().slice(0, 10)}.json`; a.click()
     URL.revokeObjectURL(url); notify('Backup exported…')
   }
   async function doRestore() {
     if (!pendingFile) return
     if (mode === 'replace' && !confirmReplace) { setConfirmReplace(true); return }
     setError('')
-    try { await importData(JSON.parse(await pendingFile.text()) as Backup, mode); notify('Backup restored…'); closeAll() }
+    try { await importData(JSON.parse(await pendingFile.text()), mode); notify('Backup restored…'); closeAll() }
     catch (err) { setError(err instanceof Error ? err.message : 'Could not restore backup.') }
   }
   async function doClear() {
@@ -93,27 +102,31 @@ export default function App() {
     <a className="skip-link" href="#main">Skip to content</a>
     <main id="main" className="app" tabIndex={-1}>
       <header className="app-bar">
-        <span className="app-brand" translate="no">SolidTipid</span>
+        <span className="app-brand" translate="no">Stockroom</span>
         <nav className="nav" aria-label="Primary">
-          {tabs.map(t => <a key={t.value} href={`#${t.value}`} aria-current={tab === t.value ? 'page' : undefined}>{t.label}</a>)}
+          {tabs.map(t => <a key={t.value} href={`#${t.value}`} aria-current={tab === t.value ? 'page' : undefined}>
+            {t.label}
+            {!!t.badge && <span className="nav-badge" aria-label={`${t.badge} open`}>{t.badge}</span>}
+          </a>)}
         </nav>
-        <div className="sync-control">
+        {SYNC_ENABLED && <div className="sync-control">
           <Button variant="text" onClick={resync} disabled={syncing} aria-label={syncing ? 'Syncing…' : 'Resync'} aria-busy={syncing}><Refresh spinning={syncing} /></Button>
           <span className="sync-status" aria-live="polite">{syncing ? 'syncing…' : data?.sync ? (data.sync.lastSyncAt ? 'synced' : 'not synced') : 'sync off'}</span>
-        </div>
+        </div>}
       </header>
       {tab === 'inventory' && <Inventory notify={notify} />}
+      {tab === 'to-ship' && <ToShip notify={notify} />}
       {tab === 'settings' && <Settings onSync={() => openPanel('sync')} onBackup={() => openPanel('backup')} onClear={() => openPanel('clear')} />}
     </main>
     <Toast message={toast} />
-    <SyncSheet open={panel === 'sync'} onClose={closeAll} notify={notify} syncing={syncing} />
+    {SYNC_ENABLED && <SyncSheet open={panel === 'sync'} onClose={closeAll} notify={notify} syncing={syncing} />}
     <Sheet open={panel === 'backup'} onClose={closeAll} title="Backup & restore">
       <div className="form">
         <p className="settings-lead">Export a copy, or restore from a file.</p>
         <div className="settings-block">
           <div className="settings-actions"><Button variant="text" onClick={doExport}>Export backup</Button></div>
           <Choice label="Restore mode" value={mode} options={[{ value: 'merge', label: 'Merge' }, { value: 'replace', label: 'Replace' }]} onChange={v => { setMode(v); setConfirmReplace(false) }} />
-          <p className="caption">{mode === 'merge' ? 'Merge adds products.' : 'Replace clears first.'}</p>
+          <p className="caption">{mode === 'merge' ? 'Merge adds products and orders.' : 'Replace clears products and orders first.'}</p>
           <div className="field"><label htmlFor="backup-file">Backup file (.json)</label><input id="backup-file" className="control" type="file" accept="application/json,.json" onChange={e => { setPendingFile(e.target.files?.[0] ?? null); setConfirmReplace(false); setError('') }} /></div>
           <div className="settings-actions"><Button onClick={doRestore} disabled={!pendingFile}>{confirmReplace ? 'Confirm replace' : 'Restore backup'}</Button></div>
           {error && <p className="error" role="alert">{error}</p>}
@@ -122,7 +135,7 @@ export default function App() {
     </Sheet>
     <Sheet open={panel === 'clear'} onClose={closeAll} title="Clear data">
       <div className="form">
-        <p className="settings-lead">This permanently deletes all products. Cannot be undone.</p>
+        <p className="settings-lead">This permanently deletes all products and orders. Cannot be undone.</p>
         <div className="settings-block">
           <div className="settings-actions"><Button variant="text" onClick={doClear}>{confirmClear ? 'Confirm clear data' : 'Clear data'}</Button></div>
           {error && <p className="error" role="alert">{error}</p>}

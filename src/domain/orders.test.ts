@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest'
+import type { Order } from './types'
+import { canCancelOrder, formatAge, nextOrderAction, orderNumber, orderProfit, orderStatusLabel, orderTotal, orderUnits } from './orders'
+
+const order = (patch: Partial<Order> = {}): Order => ({
+  id: 'o1',
+  number: 1,
+  status: 'to-ship',
+  items: [
+    { productId: 'p1', title: 'Jacket', qty: 2, salePrice: 15000, costPrice: 10000 },
+    { productId: 'p2', title: 'Tote', qty: 1, salePrice: 8000, costPrice: 5000 },
+  ],
+  createdAt: 1,
+  updatedAt: 1,
+  ...patch,
+})
+
+describe('orders', () => {
+  it('formats order numbers and sums units, totals and profit', () => {
+    expect(orderNumber(1)).toBe('#0001')
+    expect(orderNumber(123)).toBe('#0123')
+    expect(orderUnits(order())).toBe(3)
+    expect(orderTotal(order())).toBe(38000)
+    expect(orderProfit(order())).toBe(13000)
+  })
+
+  it('advances packed -> shipped -> delivered and stops at terminals', () => {
+    const fresh = order()
+    expect(nextOrderAction(fresh)).toBe('pack')
+    expect(nextOrderAction({ ...fresh, packedAt: 5 })).toBe('ship')
+    expect(nextOrderAction({ ...fresh, status: 'shipped', packedAt: 5, shippedAt: 6 })).toBe('deliver')
+    expect(nextOrderAction({ ...fresh, status: 'delivered' })).toBeNull()
+    expect(nextOrderAction({ ...fresh, status: 'cancelled' })).toBeNull()
+  })
+
+  it('only cancels open orders and labels status', () => {
+    expect(canCancelOrder(order())).toBe(true)
+    expect(canCancelOrder(order({ packedAt: 5 }))).toBe(true)
+    expect(canCancelOrder(order({ status: 'shipped' }))).toBe(false)
+    expect(canCancelOrder(order({ status: 'cancelled' }))).toBe(false)
+    expect(orderStatusLabel(order())).toBe('To pack')
+    expect(orderStatusLabel(order({ packedAt: 5 }))).toBe('Packed')
+    expect(orderStatusLabel(order({ status: 'shipped' }))).toBe('Shipped')
+    expect(orderStatusLabel(order({ status: 'delivered' }))).toBe('Delivered')
+    expect(orderStatusLabel(order({ status: 'cancelled' }))).toBe('Cancelled')
+  })
+
+  it('formats waiting ages', () => {
+    const now = 1_000_000_000
+    expect(formatAge(now - 30_000, now)).toBe('just now')
+    expect(formatAge(now - 5 * 60_000, now)).toBe('5m')
+    expect(formatAge(now - 3 * 3_600_000, now)).toBe('3h')
+    expect(formatAge(now - 2 * 86_400_000, now)).toBe('2d')
+  })
+})

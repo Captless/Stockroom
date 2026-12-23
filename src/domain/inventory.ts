@@ -48,10 +48,10 @@ export function moveImage(images: string[], from: number, to: number): string[] 
 
 export const hasSales = (p: Product): boolean => isSold(p) || soldQty(p) > 0
 
-export function applySale(p: Product, qty: number, at = Date.now()): Product {
+export function applySale(p: Product, qty: number, at = Date.now(), orderId?: string): Product {
   if (!isValidSellQty(qty, p.stock)) throw new Error('Enter a quantity between 1 and the current stock…')
   const stock = p.stock - qty
-  const event: SaleEvent = { qty, salePrice: p.salePrice, costPrice: p.costPrice, soldAt: at }
+  const event: SaleEvent = { qty, salePrice: p.salePrice, costPrice: p.costPrice, soldAt: at, ...(orderId ? { orderId } : {}) }
   return {
     ...p,
     stock,
@@ -59,6 +59,30 @@ export function applySale(p: Product, qty: number, at = Date.now()): Product {
     lastSaleQty: qty,
     lastSaleAt: at,
     sales: [...saleEvents(p), event],
+    updatedAt: at,
+  }
+}
+
+export const lastSaleEvent = (p: Product): SaleEvent | undefined => {
+  const events = saleEvents(p)
+  return events[events.length - 1]
+}
+
+// Cancelling an order removes its sale events and returns the units to stock.
+export function applyOrderCancel(p: Product, orderId: string, at = Date.now()): Product {
+  const events = saleEvents(p)
+  const cancelled = events.filter(e => e.orderId === orderId)
+  if (!cancelled.length) return p
+  const qty = cancelled.reduce((sum, e) => sum + e.qty, 0)
+  const remaining = events.filter(e => e.orderId !== orderId)
+  const prev = remaining[remaining.length - 1]
+  return {
+    ...p,
+    stock: p.stock + qty,
+    soldAt: undefined,
+    lastSaleQty: prev?.qty,
+    lastSaleAt: prev?.soldAt,
+    sales: remaining.length ? remaining : undefined,
     updatedAt: at,
   }
 }
