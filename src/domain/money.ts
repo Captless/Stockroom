@@ -1,0 +1,18 @@
+const currency = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' })
+const date = new Intl.DateTimeFormat('en-PH', { year: 'numeric', month: 'short', day: 'numeric' })
+const month = new Intl.DateTimeFormat('en-PH', { year: 'numeric', month: 'long' })
+
+export const formatMoney = (centavos: number) => currency.format(centavos / 100)
+export const formatDate = (ts: number) => date.format(ts)
+export const formatMonth = (ts: number) => month.format(ts)
+
+export function parseMoney(input: string): number | null {
+  const cleaned = input.replace(/[^\d.]/g, '')
+  if (!cleaned || !/^\d*\.?\d{0,2}$/.test(cleaned)) return null
+  const value = Number(cleaned)
+  if (!Number.isFinite(value) || value < 0) return null
+  return Math.round(value * 100)
+}
+
+export const inputDate = (ts: number) => new Date(ts).toISOString().slice(0, 10)
+export const fromInputDate = (value: string) => new Date(`${value}T12:00:00`).getTime()

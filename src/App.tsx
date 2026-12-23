@@ -1,0 +1,133 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { clearAllData, exportData, importData, type Backup } from './data/repository'
+import { useData } from './data/useData'
+import { Button, Choice, Refresh, Sheet, Toast } from './components/ui'
+import { SyncSheet } from './components/SyncSheet'
+import { Inventory } from './screens/Inventory'
+import { Settings } from './screens/Settings'
+import { syncNow } from './sync/client'
+
+type Tab = 'inventory' | 'settings'
+const tabs: { value: Tab; label: string }[] = [
+  { value: 'inventory', label: 'Inventory' },
+  { value: 'settings', label: 'Settings' },
+]
+const readTab = (): Tab => location.hash.slice(1) === 'settings' ? 'settings' : 'inventory'
+type Panel = 'sync' | 'backup' | 'clear' | null
+
+export default function App() {
+  const [tab, setTab] = useState<Tab>(readTab)
+  const [toast, setToast] = useState<string | null>(null)
+  const [panel, setPanel] = useState<Panel>(null)
+  const [mode, setMode] = useState<'merge' | 'replace'>('merge')
+  const [confirmClear, setConfirmClear] = useState(false)
+  const [pendingFile, setPendingFile] = useState<File | null>(null)
+  const [confirmReplace, setConfirmReplace] = useState(false)
+  const [error, setError] = useState('')
+  const [syncing, setSyncing] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const data = useData()
+  const dataSignature = useMemo(() => {
+    if (!data) return ''
+    return data.products.map(p => `${p.id}:${p.updatedAt}`).sort().join(',')
+  }, [data])
+  const lastSignature = useRef('')
+
+  async function resync() {
+    if (syncing) return
+    setSyncing(true)
+    try { await syncNow() } catch {} finally { setSyncing(false) }
+  }
+
+  useEffect(() => {
+    void syncNow().catch(() => {})
+    const onVisible = () => { if (document.visibilityState === 'visible') void syncNow().catch(() => {}) }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [])
+
+  useEffect(() => {
+    if (!dataSignature || syncing || dataSignature === lastSignature.current) return
+    lastSignature.current = dataSignature
+    setSyncing(true)
+    void syncNow().then(() => setSyncing(false)).catch(() => setSyncing(false))
+  }, [dataSignature])
+
+  useEffect(() => {
+    const onHash = () => {
+      setTab(readTab())
+      setPanel(null)
+      setError('')
+      setConfirmClear(false)
+    }
+    addEventListener('hashchange', onHash)
+    return () => removeEventListener('hashchange', onHash)
+  }, [])
+  const notify = useCallback((m: string) => { setToast(m); if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => setToast(null), 3500) }, [])
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
+
+  function closeAll() { setPanel(null); setError(''); setConfirmClear(false); setPendingFile(null); setConfirmReplace(false) }
+  function openPanel(next: Exclude<Panel, null>) { setError(''); setConfirmClear(false); setPendingFile(null); setConfirmReplace(false); setPanel(next) }
+
+  async function doExport() {
+    const backup = await exportData()
+    const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }))
+    const a = document.createElement('a'); a.href = url; a.download = `solidtipid-${new Date().toISOString().slice(0, 10)}.json`; a.click()
+    URL.revokeObjectURL(url); notify('Backup exported…')
+  }
+  async function doRestore() {
+    if (!pendingFile) return
+    if (mode === 'replace' && !confirmReplace) { setConfirmReplace(true); return }
+    setError('')
+    try { await importData(JSON.parse(await pendingFile.text()) as Backup, mode); notify('Backup restored…'); closeAll() }
+    catch (err) { setError(err instanceof Error ? err.message : 'Could not restore backup.') }
+  }
+  async function doClear() {
+    if (!confirmClear) { setConfirmClear(true); return }
+    setError('')
+    try { await clearAllData(); notify('Data cleared…'); closeAll() }
+    catch (err) { setError(err instanceof Error ? err.message : 'Could not clear data.') }
+  }
+
+  return <>
+    <a className="skip-link" href="#main">Skip to content</a>
+    <main id="main" className="app" tabIndex={-1}>
+      <header className="app-bar">
+        <span className="app-brand" translate="no">SolidTipid</span>
+        <nav className="nav" aria-label="Primary">
+          {tabs.map(t => <a key={t.value} href={`#${t.value}`} aria-current={tab === t.value ? 'page' : undefined}>{t.label}</a>)}
+        </nav>
+        <div className="sync-control">
+          <Button variant="text" onClick={resync} disabled={syncing} aria-label={syncing ? 'Syncing…' : 'Resync'} aria-busy={syncing}><Refresh spinning={syncing} /></Button>
+          <span className="sync-status" aria-live="polite">{syncing ? 'syncing…' : data?.sync ? (data.sync.lastSyncAt ? 'synced' : 'not synced') : 'sync off'}</span>
+        </div>
+      </header>
+      {tab === 'inventory' && <Inventory notify={notify} />}
+      {tab === 'settings' && <Settings onSync={() => openPanel('sync')} onBackup={() => openPanel('backup')} onClear={() => openPanel('clear')} />}
+    </main>
+    <Toast message={toast} />
+    <SyncSheet open={panel === 'sync'} onClose={closeAll} notify={notify} syncing={syncing} />
+    <Sheet open={panel === 'backup'} onClose={closeAll} title="Backup & restore">
+      <div className="form">
+        <p className="settings-lead">Export a copy, or restore from a file.</p>
+        <div className="settings-block">
+          <div className="settings-actions"><Button variant="text" onClick={doExport}>Export backup</Button></div>
+          <Choice label="Restore mode" value={mode} options={[{ value: 'merge', label: 'Merge' }, { value: 'replace', label: 'Replace' }]} onChange={v => { setMode(v); setConfirmReplace(false) }} />
+          <p className="caption">{mode === 'merge' ? 'Merge adds products.' : 'Replace clears first.'}</p>
+          <div className="field"><label htmlFor="backup-file">Backup file (.json)</label><input id="backup-file" className="control" type="file" accept="application/json,.json" onChange={e => { setPendingFile(e.target.files?.[0] ?? null); setConfirmReplace(false); setError('') }} /></div>
+          <div className="settings-actions"><Button onClick={doRestore} disabled={!pendingFile}>{confirmReplace ? 'Confirm replace' : 'Restore backup'}</Button></div>
+          {error && <p className="error" role="alert">{error}</p>}
+        </div>
+      </div>
+    </Sheet>
+    <Sheet open={panel === 'clear'} onClose={closeAll} title="Clear data">
+      <div className="form">
+        <p className="settings-lead">This permanently deletes all products. Cannot be undone.</p>
+        <div className="settings-block">
+          <div className="settings-actions"><Button variant="text" onClick={doClear}>{confirmClear ? 'Confirm clear data' : 'Clear data'}</Button></div>
+          {error && <p className="error" role="alert">{error}</p>}
+        </div>
+      </div>
+    </Sheet>
+  </>
+}
