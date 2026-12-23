@@ -15,9 +15,9 @@ export default defineConfig({
         ],
       },
       manifest: {
-        name: 'SolidTipid',
-        short_name: 'SolidTipid',
-        description: 'Simple local-first expense recorder',
+        name: 'Stockroom',
+        short_name: 'Stockroom',
+        description: 'Simple local-first product inventory',
         theme_color: '#f7f3ee',
         background_color: '#f7f3ee',
         display: 'standalone',
