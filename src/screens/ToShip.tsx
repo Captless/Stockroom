@@ -73,7 +73,7 @@ function OrderRow({ order, products, busy, expanded, onAction, onOpenDetail, onR
     <div className="order-row">
       <div className="order-row-main">
         <div className="order-row-top">
-          <button type="button" className="order-number-btn" onClick={onOpenDetail} aria-label={`View order ${orderNumber(order.number)}`}>{orderNumber(order.number)}</button>
+          <span className="order-number">{orderNumber(order.number)}</span>
           {stamp && <span className={`order-status order-status--${order.status}${overdue ? ' order-status--overdue' : stamp.startsWith('Unpaid') ? ' order-status--unpaid' : ''}`}>{stamp}</span>}
         </div>
         <p className="caption">{age}</p>
@@ -94,37 +94,39 @@ function OrderRow({ order, products, busy, expanded, onAction, onOpenDetail, onR
         </button>
       </div>
     </div>
-    {expanded && <div id={panelId} className="order-details-panel">
-      <div className="order-details-grid">
-        <section className="order-details-block">
-          <h3>Items</h3>
-          <ul className="order-items">
-            {order.items.map(item => <li key={item.productId} className="order-item">
-              <ProductThumb product={byId.get(item.productId)} />
-              <div className="order-item-info">
-                <p className="order-item-title">{item.title}</p>
-                <p className="caption">{item.qty} × {formatMoney(item.salePrice)}</p>
-              </div>
-              <span className="tabular order-item-total">{formatMoney(item.qty * item.salePrice)}</span>
-            </li>)}
-          </ul>
-        </section>
-        <section className="order-details-block">
-          <h3>Details</h3>
-          <dl className="detail-list">
-            <div className="detail-row"><dt>Buyer</dt><dd>{order.customer || '—'}</dd></div>
-            <div className="detail-row"><dt>Platform</dt><dd>{order.platform || '—'}</dd></div>
-            <div className="detail-row"><dt>Contact</dt><dd>{order.contact || '—'}</dd></div>
-            <div className="detail-row"><dt>Payment</dt><dd>{isPaymentDone(order) ? `Paid${order.paidAt ? ` · ${formatDate(order.paidAt)}` : ''}` : (dueStamp(order) ?? 'Unpaid')}</dd></div>
-            <div className="detail-row"><dt>Tracking</dt><dd>{order.tracking || '—'}</dd></div>
-            {order.note && <div className="detail-row"><dt>Note</dt><dd>{order.note}</dd></div>}
-          </dl>
-          {order.paymentProof && <button type="button" className="order-proof-thumb order-proof-thumb--lg" onClick={onOpenDetail} aria-label={`View payment proof for order ${orderNumber(order.number)}`}>
-            <img src={order.paymentProof} alt="Payment proof" width={56} height={56} />
-          </button>}
-        </section>
+    <div className={`order-details-anim${expanded ? ' is-open' : ''}`}>
+      <div id={panelId} className="order-details-panel" aria-hidden={!expanded}>
+        <div className="order-details-grid">
+          <section className="order-details-block">
+            <h3>Items</h3>
+            <ul className="order-items">
+              {order.items.map(item => <li key={item.productId} className="order-item">
+                <ProductThumb product={byId.get(item.productId)} />
+                <div className="order-item-info">
+                  <p className="order-item-title">{item.title}</p>
+                  <p className="caption">{item.qty} × {formatMoney(item.salePrice)}</p>
+                </div>
+                <span className="tabular order-item-total">{formatMoney(item.qty * item.salePrice)}</span>
+              </li>)}
+            </ul>
+          </section>
+          <section className="order-details-block">
+            <h3>Details</h3>
+            <dl className="detail-list">
+              <div className="detail-row"><dt>Buyer</dt><dd>{order.customer || '—'}</dd></div>
+              <div className="detail-row"><dt>Platform</dt><dd>{order.platform || '—'}</dd></div>
+              <div className="detail-row"><dt>Contact</dt><dd>{order.contact || '—'}</dd></div>
+              <div className="detail-row"><dt>Payment</dt><dd>{isPaymentDone(order) ? `Paid${order.paidAt ? ` · ${formatDate(order.paidAt)}` : ''}` : (dueStamp(order) ?? 'Unpaid')}</dd></div>
+              <div className="detail-row"><dt>Tracking</dt><dd>{order.tracking || '—'}</dd></div>
+              {order.note && <div className="detail-row"><dt>Note</dt><dd>{order.note}</dd></div>}
+            </dl>
+            {order.paymentProof && <button type="button" className="order-proof-thumb order-proof-thumb--lg" onClick={onOpenDetail} aria-label={`View payment proof for order ${orderNumber(order.number)}`}>
+              <img src={order.paymentProof} alt="Payment proof" width={56} height={56} />
+            </button>}
+          </section>
+        </div>
       </div>
-    </div>}
+    </div>
   </li>
 }
 

@@ -69,15 +69,20 @@ describe('ToShip', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('opens the order ticket via callback and shows delivered items under the Delivered tab', async () => {
+  it('shows delivered items under Delivered tab and expands details inline', async () => {
     state.orders = [order({ status: 'delivered', deliveredAt: 9, paymentProof: 'data:image/jpeg;base64,saved' })]
     const onOpenOrder = vi.fn()
     render(<ToShip notify={() => {}} onOpenOrder={onOpenOrder} onUploadProof={() => {}} onResolveOrder={() => {}} />)
     expect(screen.queryByRole('button', { name: 'View order #0001' })).toBeNull()
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Delivered/ })) })
     expect(screen.getAllByText(/Jacket/).length).toBeGreaterThan(0)
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'View order #0001' })) })
-    expect(onOpenOrder).toHaveBeenCalledWith('o1')
+    expect(screen.getByText('#0001').tagName.toLowerCase()).not.toBe('button')
+    const toggle = screen.getByRole('button', { name: 'Show details for order #0001' })
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    await act(async () => { fireEvent.click(toggle) })
+    expect(screen.getByRole('button', { name: 'Hide details for order #0001' }).getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByText('Payment')).toBeTruthy()
+    expect(onOpenOrder).not.toHaveBeenCalled()
   })
 
   it('delegates exceptions (including cancel) to the app issue handler', async () => {
@@ -104,10 +109,10 @@ describe('ToShip', () => {
     ]
     render(<ToShip notify={() => {}} onOpenOrder={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
     await act(async () => { fireEvent.change(screen.getByLabelText('Search'), { target: { value: '@other' } }) })
-    expect(screen.queryByRole('button', { name: 'View order #0001' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'View order #0002' })).toBeTruthy()
+    expect(screen.queryByText('#0001')).toBeNull()
+    expect(screen.getByText('#0002')).toBeTruthy()
     await act(async () => { fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'canvas' } }) })
-    expect(screen.getByRole('button', { name: 'View order #0002' })).toBeTruthy()
+    expect(screen.getByText('#0002')).toBeTruthy()
     await act(async () => { fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'zzz' } }) })
     expect(screen.getByText('No matching orders.')).toBeTruthy()
   })
