@@ -6,7 +6,7 @@ import { Button, Chevron, Sheet } from './ui'
 export function ImagePreview({ product, onClose, onEdit }: {
   product: Product | null
   onClose: () => void
-  onEdit: () => void
+  onEdit?: () => void
 }) {
   const images = product ? productImages(product) : []
   const [index, setIndex] = useState(0)
@@ -31,6 +31,6 @@ export function ImagePreview({ product, onClose, onEdit }: {
         <button type="button" className="preview-nav preview-next" onClick={() => setIndex(i => Math.min(images.length - 1, i + 1))} disabled={current === images.length - 1} aria-label="Next photo"><Chevron /></button>
       </>}
     </div>}
-    <div className="form-actions"><Button onClick={onEdit}>Edit product</Button></div>
+    {onEdit && <div className="form-actions"><Button onClick={onEdit}>Edit product</Button></div>}
   </Sheet>
 }

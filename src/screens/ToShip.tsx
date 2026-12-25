@@ -2,10 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useData } from '../data/useData'
 import { markOrderDelivered, markOrderPacked, markOrderShipped } from '../data/repository'
 import { formatDate, formatMoney } from '../domain/money'
+import { coverImage } from '../domain/inventory'
 import { actionAriaLabel, actionLabel, dueStamp, formatAge, isPaymentDone, nextOrderAction, orderNumber, orderStatusLabel, orderTotal, orderUnits, paymentDueAt, type OrderAction } from '../domain/orders'
 import type { Order, OrderStatus, Product } from '../domain/types'
 import { Button } from '../components/ui'
-import { ProductThumb } from '../components/ProductThumb'
+import { ImageLightbox } from '../components/ImageLightbox'
+import { ImagePreview } from '../components/ImagePreview'
+import { PhotoPlaceholder } from '../components/ProductThumb'
 import { withFeedback } from '../lib/feedback'
 import { Loading } from './common'
 
@@ -52,13 +55,14 @@ function matchesQuery(order: Order, query: string): boolean {
   return q.split(/\s+/).every(part => haystack.includes(part))
 }
 
-function OrderRow({ order, products, busy, expanded, onAction, onOpenDetail, onResolve, onToggle }: {
+function OrderRow({ order, products, busy, expanded, onAction, onPreviewProof, onPreviewProduct, onResolve, onToggle }: {
   order: Order
   products: Product[]
   busy: boolean
   expanded: boolean
   onAction: (action: Exclude<OrderAction, null>) => void
-  onOpenDetail: () => void
+  onPreviewProof: (src: string, title: string) => void
+  onPreviewProduct: (product: Product) => void
   onResolve: () => void
   onToggle: () => void
 }) {
@@ -107,14 +111,20 @@ function OrderRow({ order, products, busy, expanded, onAction, onOpenDetail, onR
           <section className="order-details-block">
             <h3>Items</h3>
             <ul className="order-items">
-              {order.items.map(item => <li key={item.productId} className="order-item">
-                <ProductThumb product={byId.get(item.productId)} />
-                <div className="order-item-info">
-                  <p className="order-item-title">{item.title}</p>
-                  <p className="caption">{item.qty} × {formatMoney(item.salePrice)}</p>
-                </div>
-                <span className="tabular order-item-total">{formatMoney(item.qty * item.salePrice)}</span>
-              </li>)}
+              {order.items.map(item => {
+                const p = byId.get(item.productId)
+                const thumb = p ? coverImage(p) : undefined
+                return <li key={item.productId} className="order-item">
+                  {thumb
+                    ? <button type="button" className="order-item-thumb-btn" onClick={() => onPreviewProduct(p!)} aria-label={`Preview photo of ${item.title}`}><img src={thumb} alt="" width={40} height={40} loading="lazy" decoding="async" /></button>
+                    : <span className="order-item-thumb-btn" aria-hidden="true"><PhotoPlaceholder /></span>}
+                  <div className="order-item-info">
+                    <p className="order-item-title">{item.title}</p>
+                    <p className="caption">{item.qty} × {formatMoney(item.salePrice)}</p>
+                  </div>
+                  <span className="tabular order-item-total">{formatMoney(item.qty * item.salePrice)}</span>
+                </li>
+              })}
             </ul>
           </section>
           <section className="order-details-block">
@@ -125,11 +135,12 @@ function OrderRow({ order, products, busy, expanded, onAction, onOpenDetail, onR
               <div className="detail-row"><dt>Contact</dt><dd>{order.contact || '—'}</dd></div>
               <div className="detail-row"><dt>Payment</dt><dd>{isPaymentDone(order) ? `Paid${order.paidAt ? ` · ${formatDate(order.paidAt)}` : ''}` : (dueStamp(order) ?? 'Unpaid')}</dd></div>
               <div className="detail-row"><dt>Tracking</dt><dd>{order.tracking || '—'}</dd></div>
-              {order.note && <div className="detail-row"><dt>Note</dt><dd>{order.note}</dd></div>}
+              <div className="detail-row"><dt>Proof of payment</dt><dd>
+                {order.paymentProof
+                  ? <button type="button" className="order-proof-thumb order-proof-thumb--lg" onClick={() => onPreviewProof(order.paymentProof!, `Payment proof · ${orderNumber(order.number)}`)} aria-label={`Preview payment proof for order ${orderNumber(order.number)}`}><img src={order.paymentProof} alt="Payment proof" width={56} height={56} /></button>
+                  : '—'}
+              </dd></div>
             </dl>
-            {order.paymentProof && <button type="button" className="order-proof-thumb order-proof-thumb--lg" onClick={onOpenDetail} aria-label={`View payment proof for order ${orderNumber(order.number)}`}>
-              <img src={order.paymentProof} alt="Payment proof" width={56} height={56} />
-            </button>}
           </section>
         </div>
       </div>
@@ -137,9 +148,8 @@ function OrderRow({ order, products, busy, expanded, onAction, onOpenDetail, onR
   </li>
 }
 
-export function ToShip({ notify, onOpenOrder, onUploadProof, onResolveOrder, focusOrderId = null }: {
+export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = null }: {
   notify: (m: string) => void
-  onOpenOrder: (id: string) => void
   onUploadProof: (order: Order) => void
   onResolveOrder: (order: Order) => void
   focusOrderId?: string | null
@@ -149,6 +159,8 @@ export function ToShip({ notify, onOpenOrder, onUploadProof, onResolveOrder, foc
   const [query, setQuery] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
   const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [previewProduct, setPreviewProduct] = useState<Product | null>(null)
+  const [previewProof, setPreviewProof] = useState<{ src: string; title: string } | null>(null)
   const consumedFocus = useRef<string | null>(null)
 
   useEffect(() => {
@@ -242,7 +254,8 @@ export function ToShip({ notify, onOpenOrder, onUploadProof, onResolveOrder, foc
         busy={busyId === order.id}
         expanded={expandedId === order.id}
         onAction={action => handleAction(order, action)}
-        onOpenDetail={() => onOpenOrder(order.id)}
+        onPreviewProof={(src, title) => setPreviewProof({ src, title })}
+        onPreviewProduct={setPreviewProduct}
         onResolve={() => onResolveOrder(order)}
         onToggle={() => setExpandedId(id => id === order.id ? null : order.id)}
       />)}
@@ -250,5 +263,7 @@ export function ToShip({ notify, onOpenOrder, onUploadProof, onResolveOrder, foc
       <p className="empty">{query.trim() ? 'No matching orders.' : 'No orders in this category.'}</p>
       {query.trim() && <Button variant="text" onClick={() => setQuery('')}>Clear search</Button>}
     </div>}
+    <ImagePreview product={previewProduct} onClose={() => setPreviewProduct(null)} />
+    <ImageLightbox src={previewProof?.src ?? null} title={previewProof?.title ?? 'Payment proof'} onClose={() => setPreviewProof(null)} />
   </div>
 }

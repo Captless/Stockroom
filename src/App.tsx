@@ -3,7 +3,7 @@ import { clearAllData, exportData, importData } from './data/repository'
 import { useData } from './data/useData'
 import { Button, Choice, Refresh, Sheet, Toast } from './components/ui'
 import { SyncSheet } from './components/SyncSheet'
-import { OrderDetailSheet } from './components/OrderDetailSheet'
+
 import { OrderIssueSheet } from './components/OrderIssueSheet'
 import { PaymentProofSheet } from './components/PaymentProofSheet'
 import { readProofImage } from './domain/photo'
@@ -33,7 +33,6 @@ export default function App() {
   const [error, setError] = useState('')
   const [syncing, setSyncing] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const [detailId, setDetailId] = useState<string | null>(null)
   const [focusOrderId, setFocusOrderId] = useState<string | null>(null)
   const [issueId, setIssueId] = useState<string | null>(null)
   const [paying, setPaying] = useState<Order | null>(null)
@@ -87,17 +86,14 @@ export default function App() {
   const notify = useCallback((m: string) => { setToast(m); if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => setToast(null), 3500) }, [])
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
 
-  const detailOrder = data && detailId ? data.orders.find(o => o.id === detailId) ?? null : null
   const issueOrder = data && issueId ? data.orders.find(o => o.id === issueId) ?? null : null
 
   function openOrderFromInventory(id: string) {
-    setDetailId(null)
     setFocusOrderId(id)
     if (readTab() !== 'to-ship') location.hash = '#to-ship'
   }
 
   function triggerUpload(order: Order) {
-    setDetailId(null)
     setIssueId(null)
     setPaying(null)
     uploadTargetRef.current = order
@@ -157,7 +153,7 @@ export default function App() {
         </div>}
       </header>
       {tab === 'inventory' && <Inventory notify={notify} onOpenOrder={openOrderFromInventory} />}
-      {tab === 'to-ship' && <ToShip notify={notify} onOpenOrder={id => setDetailId(id)} onUploadProof={triggerUpload} onResolveOrder={order => setIssueId(order.id)} focusOrderId={focusOrderId} />}
+      {tab === 'to-ship' && <ToShip notify={notify} onUploadProof={triggerUpload} onResolveOrder={order => setIssueId(order.id)} focusOrderId={focusOrderId} />}
       {tab === 'settings' && <Settings notify={notify} onSync={() => openPanel('sync')} onBackup={() => openPanel('backup')} onClear={() => openPanel('clear')} />}
     </main>
     <input
@@ -169,14 +165,7 @@ export default function App() {
       aria-label="Payment proof upload"
       onChange={e => void onProofPicked(e)}
     />
-    <OrderDetailSheet
-      order={detailOrder}
-      products={data?.products ?? []}
-      onClose={() => setDetailId(null)}
-      notify={notify}
-      onUploadProof={triggerUpload}
-      onResolve={order => { setDetailId(null); setIssueId(order.id) }}
-    />
+
     <PaymentProofSheet
       order={paying}
       proof={pickedProof}

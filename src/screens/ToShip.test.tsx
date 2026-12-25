@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+﻿import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { ToShip } from './ToShip'
 import { markOrderDelivered, markOrderPacked, markOrderShipped } from '../data/repository'
@@ -41,7 +41,7 @@ describe('ToShip', () => {
 
   it('marks an order packed', async () => {
     const notify = vi.fn()
-    render(<ToShip notify={notify} onOpenOrder={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
+    render(<ToShip notify={notify} onUploadProof={() => {}} onResolveOrder={() => {}} />)
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Mark order #0001 packed' })) })
     expect(markOrderPacked).toHaveBeenCalledWith('o1')
     expect(screen.getByText('Packed')).toBeTruthy()
@@ -51,7 +51,7 @@ describe('ToShip', () => {
   it('delegates payment proof upload to the app handler (direct file picker)', async () => {
     state.orders = [order({ paidAt: undefined })]
     const onUploadProof = vi.fn()
-    render(<ToShip notify={() => {}} onOpenOrder={() => {}} onUploadProof={onUploadProof} onResolveOrder={() => {}} />)
+    render(<ToShip notify={() => {}} onUploadProof={onUploadProof} onResolveOrder={() => {}} />)
     expect(screen.queryByRole('dialog')).toBeNull()
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Add payment for order #0001' })) })
     expect(screen.getByText('Add payment')).toBeTruthy()
@@ -62,7 +62,7 @@ describe('ToShip', () => {
 
   it('ships in one tap with no tracking popup', async () => {
     state.orders = [order({ packedAt: 5 })]
-    render(<ToShip notify={() => {}} onOpenOrder={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
+    render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Mark order #0001 shipped' })) })
     expect(screen.getByText('Shipped')).toBeTruthy()
     expect(markOrderShipped).toHaveBeenCalledWith('o1')
@@ -71,8 +71,7 @@ describe('ToShip', () => {
 
   it('shows delivered items under Delivered tab and expands details inline', async () => {
     state.orders = [order({ status: 'delivered', deliveredAt: 9, paymentProof: 'data:image/jpeg;base64,saved' })]
-    const onOpenOrder = vi.fn()
-    render(<ToShip notify={() => {}} onOpenOrder={onOpenOrder} onUploadProof={() => {}} onResolveOrder={() => {}} />)
+    render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
     expect(screen.queryByRole('button', { name: 'View order #0001' })).toBeNull()
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Delivered/ })) })
     expect(screen.getAllByText(/Jacket/).length).toBeGreaterThan(0)
@@ -82,12 +81,15 @@ describe('ToShip', () => {
     await act(async () => { fireEvent.click(toggle) })
     expect(screen.getByRole('button', { name: 'Hide details for order #0001' }).getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByText('Payment')).toBeTruthy()
-    expect(onOpenOrder).not.toHaveBeenCalled()
+    expect(screen.getByText('Proof of payment')).toBeTruthy()
+    expect(screen.queryByText('Note')).toBeNull()
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Preview payment proof for order #0001' })) })
+    expect(screen.getByRole('dialog', { name: 'Payment proof · #0001' })).toBeTruthy()
   })
 
   it('delegates exceptions (including cancel) to the app issue handler', async () => {
     const onResolveOrder = vi.fn()
-    render(<ToShip notify={() => {}} onOpenOrder={() => {}} onUploadProof={() => {}} onResolveOrder={onResolveOrder} />)
+    render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={onResolveOrder} />)
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Handle issue' })) })
     expect(onResolveOrder).toHaveBeenCalledWith(expect.objectContaining({ id: 'o1' }))
     expect(screen.queryByRole('button', { name: 'Cancel order' })).toBeNull()
@@ -95,7 +97,7 @@ describe('ToShip', () => {
 
   it('marks a shipped order delivered from the In transit tab', async () => {
     state.orders = [order({ status: 'shipped', packedAt: 4, shippedAt: 5 })]
-    render(<ToShip notify={() => {}} onOpenOrder={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
+    render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /In transit/ })) })
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Mark order #0001 delivered' })) })
     expect(screen.getByRole('button', { name: 'Mark order #0001 delivered' }).textContent).toBe('Delivered')
@@ -107,7 +109,7 @@ describe('ToShip', () => {
       order(),
       order({ id: 'o2', number: 2, customer: '@other', contact: '0999', items: [{ productId: 'p2', title: 'Canvas Tote', qty: 1, salePrice: 8000, costPrice: 5000 }] }),
     ]
-    render(<ToShip notify={() => {}} onOpenOrder={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
+    render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
     await act(async () => { fireEvent.change(screen.getByLabelText('Search'), { target: { value: '@other' } }) })
     expect(screen.queryByText('#0001')).toBeNull()
     expect(screen.getByText('#0002')).toBeTruthy()
@@ -119,13 +121,13 @@ describe('ToShip', () => {
 
   it('opens the ticket for the focused order from the inventory order chip', async () => {
     state.orders = [order()]
-    render(<ToShip notify={() => {}} onOpenOrder={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} focusOrderId="o1" />)
+    render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} focusOrderId="o1" />)
     expect(screen.getByRole('button', { name: 'Hide details for order #0001' })).toBeTruthy()
   })
 
   it('switches to the focused order tab', async () => {
     state.orders = [order({ status: 'delivered', deliveredAt: 9 })]
-    render(<ToShip notify={() => {}} onOpenOrder={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} focusOrderId="o1" />)
+    render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} focusOrderId="o1" />)
     expect(screen.getByText(/All delivered orders/)).toBeTruthy()
   })
 })
