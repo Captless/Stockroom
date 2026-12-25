@@ -348,7 +348,7 @@ button.order-item-thumb-btn:focus-visible { outline: 2px solid var(--accent); ou
 .order-row-actions { grid-area: actions; display: flex; align-items: center; gap: 6px; }
 .btn--order-action { min-width: 104px; padding-left: 12px; padding-right: 12px; letter-spacing: 0.04em; }
 .order-expand-btn { width: 44px; height: 44px; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: var(--radius); background: transparent; color: var(--muted); flex: 0 0 auto; cursor: pointer; }
-.order-expand-btn:hover { color: var(--ink); background: var(--surface-soft); }
+.order-expand-btn:hover { color: var(--ink); background: transparent; }
 .order-expand-btn:focus-visible { outline: 2px solid var(--ochre); outline-offset: 2px; }
 .order-expand-icon { width: 16px; height: 16px; transition: transform var(--dur-med) var(--ease-out); }
 .order-expand-icon.is-open { transform: rotate(180deg); }
