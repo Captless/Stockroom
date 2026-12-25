@@ -3,6 +3,7 @@ import { recordOrderRefund, resolveOrder } from '../data/repository'
 import { formatMoney, parseMoney } from '../domain/money'
 import { orderNumber, orderProfit, orderTotal } from '../domain/orders'
 import { readProofImage } from '../domain/photo'
+import { withFeedback } from '../lib/feedback'
 import type { Order, OrderItem, Product } from '../domain/types'
 import { Button, Field, Sheet } from './ui'
 import { ProductThumb } from './ProductThumb'
@@ -108,30 +109,30 @@ export function OrderIssueSheet({ order, products, onClose, notify }: {
       setError('')
       if (kind === 'delivered' && mode === 'refund-only') {
         if (!refundPayload) throw new Error('Enter the refund amount…')
-        await recordOrderRefund(order!.id, { ...refundPayload, reason, note: note || undefined })
+        await withFeedback(() => recordOrderRefund(order!.id, { ...refundPayload, reason, note: note || undefined }))
         notify(`Refund recorded for ${orderNumber(order!.number)}…`)
       } else if (kind === 'cancel') {
-        await resolveOrder(order!.id, {
+        await withFeedback(() => resolveOrder(order!.id, {
           status: 'cancelled', reason, note: note || undefined, refund: refundPayload,
           items: order!.items.map(i => ({ productId: i.productId, reverseQty: i.qty, restockQty: (rows[i.productId]?.disposition ?? 'restock') === 'restock' ? i.qty : 0 })),
-        })
+        }))
         notify(`Order ${orderNumber(order!.number)} cancelled…`)
       } else if (kind === 'lost') {
-        await resolveOrder(order!.id, {
+        await withFeedback(() => resolveOrder(order!.id, {
           status: 'lost', reason, note: note || undefined, refund: refundPayload,
           items: order!.items.map(i => ({ productId: i.productId, reverseQty: rowQty(i), restockQty: 0 })),
-        })
+        }))
         notify(`Order ${orderNumber(order!.number)} marked lost…`)
       } else {
         if (!order!.items.some(i => rowQty(i) > 0)) throw new Error('Enter at least one returned quantity…')
-        await resolveOrder(order!.id, {
+        await withFeedback(() => resolveOrder(order!.id, {
           status: 'returned', reason, note: note || undefined, refund: refundPayload,
           items: order!.items.map(i => ({
             productId: i.productId,
             reverseQty: rowQty(i),
             restockQty: (rows[i.productId]?.condition ?? 'resellable') === 'resellable' ? rowQty(i) : 0,
           })),
-        })
+        }))
         notify(`Return processed for ${orderNumber(order!.number)}…`)
       }
       onClose()

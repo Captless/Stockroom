@@ -5,6 +5,7 @@ import { confirmOrderPayment } from '../data/repository'
 import type { Order } from '../domain/types'
 
 vi.mock('../data/repository', () => ({ confirmOrderPayment: vi.fn(async () => {}) }))
+vi.mock('../lib/feedback', () => ({ withFeedback: async (work: () => Promise<unknown>) => work() }))
 
 const order: Order = {
   id: 'o1', number: 1, status: 'to-ship',

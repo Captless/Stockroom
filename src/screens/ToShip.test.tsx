@@ -16,6 +16,7 @@ vi.mock('../data/repository', () => ({
   markOrderShipped: vi.fn(async () => {}),
 }))
 vi.mock('../domain/photo', () => ({ readProofImage: vi.fn(async () => 'data:image/jpeg;base64,proof') }))
+vi.mock('../lib/feedback', () => ({ withFeedback: async (work: () => Promise<unknown>) => work() }))
 
 const order = (patch: Partial<Order> = {}): Order => ({
   id: 'o1',
@@ -41,8 +42,9 @@ describe('ToShip', () => {
   it('marks an order packed', async () => {
     const notify = vi.fn()
     render(<ToShip notify={notify} onOpenOrder={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Pack order' })) })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Mark order #0001 packed' })) })
     expect(markOrderPacked).toHaveBeenCalledWith('o1')
+    expect(screen.getByText('Packed')).toBeTruthy()
     expect(notify).toHaveBeenCalledWith('Order #0001 packed…')
   })
 
@@ -51,7 +53,8 @@ describe('ToShip', () => {
     const onUploadProof = vi.fn()
     render(<ToShip notify={() => {}} onOpenOrder={() => {}} onUploadProof={onUploadProof} onResolveOrder={() => {}} />)
     expect(screen.queryByRole('dialog')).toBeNull()
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Add payment proof' })) })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Add payment for order #0001' })) })
+    expect(screen.getByText('Add payment')).toBeTruthy()
     expect(onUploadProof).toHaveBeenCalledWith(expect.objectContaining({ id: 'o1' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(markOrderPacked).not.toHaveBeenCalled()
@@ -60,7 +63,8 @@ describe('ToShip', () => {
   it('ships in one tap with no tracking popup', async () => {
     state.orders = [order({ packedAt: 5 })]
     render(<ToShip notify={() => {}} onOpenOrder={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Ship order' })) })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Mark order #0001 shipped' })) })
+    expect(screen.getByText('Shipped')).toBeTruthy()
     expect(markOrderShipped).toHaveBeenCalledWith('o1')
     expect(screen.queryByRole('dialog')).toBeNull()
   })
@@ -88,7 +92,8 @@ describe('ToShip', () => {
     state.orders = [order({ status: 'shipped', packedAt: 4, shippedAt: 5 })]
     render(<ToShip notify={() => {}} onOpenOrder={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /In transit/ })) })
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Mark delivered' })) })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Mark order #0001 delivered' })) })
+    expect(screen.getByRole('button', { name: 'Mark order #0001 delivered' }).textContent).toBe('Delivered')
     expect(markOrderDelivered).toHaveBeenCalledWith('o1')
   })
 

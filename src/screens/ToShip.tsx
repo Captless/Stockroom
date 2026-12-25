@@ -2,10 +2,11 @@ import { useMemo, useState } from 'react'
 import { useData } from '../data/useData'
 import { markOrderDelivered, markOrderPacked, markOrderShipped } from '../data/repository'
 import { formatMoney, formatSignedMoney } from '../domain/money'
-import { actionLabel, dueStamp, formatAge, nextOrderAction, orderNumber, orderRealizedProfit, orderStatusLabel, orderTotal, orderUnits, paymentDueAt, type OrderAction } from '../domain/orders'
+import { actionAriaLabel, actionLabel, dueStamp, formatAge, nextOrderAction, orderNumber, orderRealizedProfit, orderStatusLabel, orderTotal, orderUnits, paymentDueAt, type OrderAction } from '../domain/orders'
 import type { Order, Product } from '../domain/types'
 import { Button } from '../components/ui'
 import { ProductThumb } from '../components/ProductThumb'
+import { withFeedback } from '../lib/feedback'
 import { Loading } from './common'
 
 type OrderTab = 'needs' | 'transit' | 'delivered' | 'returns' | 'cancelled'
@@ -88,7 +89,7 @@ function OrderRow({ order, products, busy, onAction, onOpenDetail, onResolve }: 
       <span className="caption">profit {formatMoney(orderRealizedProfit(order))}</span>
     </div>
     <div className="order-row-actions">
-      {action && <Button className="btn--order-action" onClick={() => onAction(action)} disabled={busy}>{actionLabel(action)}</Button>}
+      {action && <Button className="btn--order-action" onClick={() => onAction(action)} disabled={busy} aria-label={actionAriaLabel(action, order.number)}>{actionLabel(action)}</Button>}
       {showIssue && <Button variant="text" onClick={onResolve} disabled={busy}>{issueLabel}</Button>}
     </div>
   </li>
@@ -143,7 +144,7 @@ export function ToShip({ notify, onOpenOrder, onUploadProof, onResolveOrder }: {
   async function run(order: Order, work: () => Promise<void>, message: string) {
     setBusyId(order.id)
     try {
-      await work()
+      await withFeedback(work)
       notify(message)
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Could not update order.')

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Order } from './types'
-import { canCancelOrder, dueStamp, formatAge, nextOrderAction, orderNumber, orderProgress, orderProfit, orderRealizedProfit, orderStatusLabel, orderSteps, orderTotal, orderUnits } from './orders'
+import { actionAriaLabel, actionLabel, canCancelOrder, dueStamp, formatAge, nextOrderAction, orderNumber, orderProgress, orderProfit, orderRealizedProfit, orderStatusLabel, orderSteps, orderTotal, orderUnits } from './orders'
 
 const order = (patch: Partial<Order> = {}): Order => ({
   id: 'o1',
@@ -48,6 +48,17 @@ describe('orders', () => {
     const shipped = order({ paidAt: 4, packedAt: 5, shippedAt: 6, status: 'shipped' })
     expect(orderProgress(shipped)).toBeCloseTo(200 / 3)
     expect(orderProgress(order({ status: 'delivered', paidAt: 4, packedAt: 5, shippedAt: 6, deliveredAt: 7 }))).toBe(100)
+  })
+
+  it('labels order actions short with full accessible names', () => {
+    expect(actionLabel('payment')).toBe('Add payment')
+    expect(actionLabel('pack')).toBe('Packed')
+    expect(actionLabel('ship')).toBe('Shipped')
+    expect(actionLabel('deliver')).toBe('Delivered')
+    expect(actionAriaLabel('payment', 7)).toBe('Add payment for order #0007')
+    expect(actionAriaLabel('pack', 7)).toBe('Mark order #0007 packed')
+    expect(actionAriaLabel('ship', 7)).toBe('Mark order #0007 shipped')
+    expect(actionAriaLabel('deliver', 7)).toBe('Mark order #0007 delivered')
   })
 
   it('only cancels open orders and labels status', () => {

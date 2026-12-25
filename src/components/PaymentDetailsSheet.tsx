@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getPaymentDetails, setPaymentDetails } from '../data/repository'
 import { readProductImage } from '../domain/photo'
+import { withFeedback } from '../lib/feedback'
 import type { PaymentDetails } from '../domain/types'
 import { Button, Input, Sheet } from './ui'
 
@@ -41,7 +42,7 @@ export function PaymentDetailsSheet({ open, onClose, notify }: {
     setSaving(true)
     setError('')
     try {
-      await setPaymentDetails(details)
+      await withFeedback(() => setPaymentDetails(details))
       notify('Payment details saved…')
       onClose()
     } catch (err) {

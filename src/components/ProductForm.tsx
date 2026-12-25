@@ -4,6 +4,7 @@ import { moveImage, productImages } from '../domain/inventory'
 import { parseMoney } from '../domain/money'
 import { readProductImage } from '../domain/photo'
 import { deleteProduct, saveProduct } from '../data/repository'
+import { withFeedback } from '../lib/feedback'
 import { syncNow } from '../sync/client'
 import { Button, Field, Input, Sheet } from './ui'
 
@@ -21,6 +22,7 @@ export function ProductForm({ open, onClose, notify, editing }: {
   const [stock, setStock] = useState('1')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [processingPhoto, setProcessingPhoto] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [drag, setDrag] = useState<{ from: number; over: number } | null>(null)
@@ -30,7 +32,7 @@ export function ProductForm({ open, onClose, notify, editing }: {
 
   useEffect(() => {
     if (!open) return
-    setErrors({}); setConfirmDelete(false); setPhotoNote(''); setDrag(null); dragRef.current = null
+    setErrors({}); setConfirmDelete(false); setDeleting(false); setPhotoNote(''); setDrag(null); dragRef.current = null
     if (editing) {
       setTitle(editing.title)
       setDescription(editing.description)
@@ -133,10 +135,10 @@ export function ProductForm({ open, onClose, notify, editing }: {
     if (first) { requestAnimationFrame(() => document.getElementById(`prod-${first}`)?.focus()); return }
     setSaving(true)
     try {
-      await saveProduct({
+      await withFeedback(() => saveProduct({
         title, description, images,
         costPrice: costPrice!, salePrice: salePrice!, stock: Number(stock.trim()),
-      }, editing?.id)
+      }, editing?.id))
       notify(editing ? 'Product updated…' : 'Product added…')
       onClose()
       void syncNow()
@@ -186,9 +188,22 @@ export function ProductForm({ open, onClose, notify, editing }: {
       <Input id="prod-stock" label="Stock count" name="stock" inputMode="numeric" autoComplete="off" value={stock} onChange={e => setStock(e.target.value)} error={errors.stock} />
       {errors.form && <p className="error" role="alert">{errors.form}</p>}
       <div className="form-actions">
-        {editing && <Button variant="text" onClick={async () => { if (!confirmDelete) { setConfirmDelete(true); return } try { await deleteProduct(editing.id); notify('Product deleted…'); onClose(); void syncNow() } catch (err) { setErrors({ form: err instanceof Error ? err.message : 'Could not delete product.' }) } }}>{confirmDelete ? 'Confirm delete' : 'Delete'}</Button>}
-        <Button variant="text" onClick={onClose}>Cancel</Button>
-        <Button type="submit" loading={saving} disabled={processingPhoto}>Save</Button>
+        {editing && <Button variant="text" disabled={saving || deleting} onClick={async () => {
+          if (!confirmDelete) { setConfirmDelete(true); return }
+          setDeleting(true)
+          try {
+            await withFeedback(() => deleteProduct(editing.id))
+            notify('Product deleted…')
+            onClose()
+            void syncNow()
+          } catch (err) {
+            setErrors({ form: err instanceof Error ? err.message : 'Could not delete product.' })
+          } finally {
+            setDeleting(false)
+          }
+        }}>{deleting ? 'Deleting…' : confirmDelete ? 'Confirm delete' : 'Delete'}</Button>}
+        <Button variant="text" onClick={onClose} disabled={saving || deleting}>Cancel</Button>
+        <Button type="submit" loading={saving} disabled={processingPhoto || deleting}>Save</Button>
       </div>
     </form>
   </Sheet>

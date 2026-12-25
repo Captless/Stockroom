@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { confirmOrderPayment } from '../data/repository'
 import { formatMoney } from '../domain/money'
 import { orderNumber, orderTotal } from '../domain/orders'
+import { withFeedback } from '../lib/feedback'
 import type { Order } from '../domain/types'
 import { Button, Sheet } from './ui'
 
@@ -28,7 +29,7 @@ export function PaymentProofSheet({ order, proof, onClose, notify, onRetake }: {
     setSaving(true)
     setError('')
     try {
-      await confirmOrderPayment(order!.id, proof)
+      await withFeedback(() => confirmOrderPayment(order!.id, proof))
       notify(`Payment confirmed for ${orderNumber(order!.number)}…`)
       onClose()
     } catch (err) {

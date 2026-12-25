@@ -10,6 +10,7 @@ import { CheckoutSheet } from '../components/CheckoutSheet'
 import { ImagePreview } from '../components/ImagePreview'
 import { PhotoPlaceholder, ProductThumb, SoldSeal } from '../components/ProductThumb'
 import { ProductForm } from '../components/ProductForm'
+import { withFeedback } from '../lib/feedback'
 import { Loading } from './common'
 
 const params = () => new URLSearchParams(location.search)
@@ -60,10 +61,11 @@ export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void
     try {
       const last = lastSaleEvent(undoing)
       if (last?.orderId) {
-        await cancelOrder(last.orderId)
+        const orderId = last.orderId
+        await withFeedback(() => cancelOrder(orderId))
         notify('Order cancelled…')
       } else {
-        await undoSale(undoing.id)
+        await withFeedback(() => undoSale(undoing.id))
         notify('Sale undone…')
       }
       setUndoing(null)

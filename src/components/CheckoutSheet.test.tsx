@@ -5,6 +5,7 @@ import { checkout } from '../data/repository'
 import type { Product } from '../domain/types'
 
 vi.mock('../data/repository', () => ({ checkout: vi.fn(async () => ({ id: 'o1', number: 1, status: 'to-ship', items: [], createdAt: 1, updatedAt: 1 })) }))
+vi.mock('../lib/feedback', () => ({ withFeedback: async (work: () => Promise<unknown>) => work() }))
 
 const product: Product = {
   id: 'p1', title: 'Denim Jacket', description: '', costPrice: 10000, salePrice: 15000,

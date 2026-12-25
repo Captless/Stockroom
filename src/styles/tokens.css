@@ -16,6 +16,7 @@
   --on-green-line: #4a6a5c;
   --accent: #b57e10;
   --accent-hover: #96680c;
+  --pill-bg: #f5e6a8;
   --saved: #3f7a52;
   --danger: #b3402e;
   --focus: #96680c;
@@ -32,9 +33,9 @@
   --fw-medium: 600;
   --fw-bold: 700;
   --lh: 1.45;
-  --dur-fast: 120ms;
-  --dur-base: 180ms;
-  --dur-slow: 220ms;
+  --dur-fast: 160ms;
+  --dur-base: 240ms;
+  --dur-slow: 300ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --space: 16px;
   --radius: 3px;

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { extendPaymentDue, getPaymentDetails, updateOrderDetails } from '../data/repository'
 import { formatDate, formatMoney, formatSignedMoney } from '../domain/money'
 import { dueStamp, formatAge, orderNumber, orderRealizedProfit, orderStatusLabel, orderTotal, orderUnits } from '../domain/orders'
+import { withFeedback } from '../lib/feedback'
 import type { Order, PaymentDetails, Product } from '../domain/types'
 import { Button, Field, Sheet } from './ui'
 import { OrderRail } from './OrderRail'
@@ -61,7 +62,7 @@ export function OrderDetailSheet({ order, products, onClose, notify, onUploadPro
   async function saveDetails() {
     setSaving(true)
     try {
-      await updateOrderDetails(order!.id, { customer, platform, contact, note, tracking })
+      await withFeedback(() => updateOrderDetails(order!.id, { customer, platform, contact, note, tracking }))
       notify('Order updated…')
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Could not update order.')
@@ -72,7 +73,7 @@ export function OrderDetailSheet({ order, products, onClose, notify, onUploadPro
 
   async function extend() {
     try {
-      await extendPaymentDue(order!.id)
+      await withFeedback(() => extendPaymentDue(order!.id))
       notify('Payment due extended…')
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Could not extend payment due.')
@@ -131,7 +132,7 @@ export function OrderDetailSheet({ order, products, onClose, notify, onUploadPro
         </p>
         {order.paymentProof && <img className="payment-proof-img" src={order.paymentProof} alt="Saved payment proof" />}
         {!order.paidAt && order.status === 'to-ship' && <>
-          <div className="settings-actions"><Button onClick={() => onUploadProof(order)}>Add payment proof</Button></div>
+          <div className="settings-actions"><Button onClick={() => onUploadProof(order)}>Add payment</Button></div>
           <div className="settings-actions"><Button variant="text" onClick={() => void extend()}>Extend payment due</Button></div>
         </>}
         {order.refund && <>

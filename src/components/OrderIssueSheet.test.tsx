@@ -9,6 +9,7 @@ vi.mock('../data/repository', () => ({
   resolveOrder: vi.fn(async () => {}),
 }))
 vi.mock('../domain/photo', () => ({ readProofImage: vi.fn(async () => 'data:image/jpeg;base64,proof') }))
+vi.mock('../lib/feedback', () => ({ withFeedback: async (work: () => Promise<unknown>) => work() }))
 
 const delivered: Order = {
   id: 'o1', number: 1, status: 'delivered', paidAt: 2, deliveredAt: 3,

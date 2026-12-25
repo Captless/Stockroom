@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getSyncConfig } from '../data/repository'
 import { createSyncCode, attemptSync, disconnectSync, joinSync } from '../sync/client'
+import { withFeedback } from '../lib/feedback'
 import { Button, Input, Refresh, Sheet } from './ui'
 
 type Busy = 'create' | 'join' | 'sync' | 'disconnect' | 'copy' | null
@@ -21,7 +22,7 @@ export function SyncSheet({ open, onClose, notify, syncing }: { open: boolean; o
 
   async function run(action: Exclude<Busy, null>, work: () => Promise<void>) {
     setBusy(action); setError('')
-    try { await work(); await load() }
+    try { await withFeedback(work); await load() }
     catch (err) { setError(err instanceof Error ? err.message : 'Sync failed…') }
     finally { setBusy(null) }
   }

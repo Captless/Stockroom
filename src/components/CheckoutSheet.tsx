@@ -4,6 +4,7 @@ import { formatMoney } from '../domain/money'
 import { orderNumber } from '../domain/orders'
 import type { Product } from '../domain/types'
 import { checkout, type BuyerInput } from '../data/repository'
+import { withFeedback } from '../lib/feedback'
 import { Button, Field, Sheet } from './ui'
 import { ProductThumb } from './ProductThumb'
 
@@ -59,7 +60,7 @@ export function CheckoutSheet({ products, onClose, notify }: {
     }
     setSaving(true)
     try {
-      const order = await checkout(rows.map(r => ({ productId: r.product.id, qty: r.qty })), buyer)
+      const order = await withFeedback(() => checkout(rows.map(r => ({ productId: r.product.id, qty: r.qty })), buyer))
       notify(`Order ${orderNumber(order.number)} created…`)
       onClose()
     } catch (err) {

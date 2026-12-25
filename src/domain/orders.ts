@@ -68,10 +68,20 @@ export function nextOrderAction(order: Order): OrderAction {
 
 export const actionLabel = (action: Exclude<OrderAction, null>): string => {
   switch (action) {
-    case 'payment': return 'Add payment proof'
-    case 'pack': return 'Pack order'
-    case 'ship': return 'Ship order'
-    case 'deliver': return 'Mark delivered'
+    case 'payment': return 'Add payment'
+    case 'pack': return 'Packed'
+    case 'ship': return 'Shipped'
+    case 'deliver': return 'Delivered'
+  }
+}
+
+export const actionAriaLabel = (action: Exclude<OrderAction, null>, number: number): string => {
+  const ref = orderNumber(number)
+  switch (action) {
+    case 'payment': return `Add payment for order ${ref}`
+    case 'pack': return `Mark order ${ref} packed`
+    case 'ship': return `Mark order ${ref} shipped`
+    case 'deliver': return `Mark order ${ref} delivered`
   }
 }
 

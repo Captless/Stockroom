@@ -15,6 +15,7 @@ vi.mock('../data/repository', () => ({
 }))
 vi.mock('../sync/client', () => ({ syncNow: vi.fn(async () => null) }))
 vi.mock('../domain/photo', () => ({ readProductImage: vi.fn(async () => 'data:,x'), readProofImage: vi.fn(async () => 'data:,x') }))
+vi.mock('../lib/feedback', () => ({ withFeedback: async (work: () => Promise<unknown>) => work() }))
 
 const product = (id: string, patch: Partial<Product> = {}): Product => ({
   id, title: id, description: '', costPrice: 10000, salePrice: 15000,

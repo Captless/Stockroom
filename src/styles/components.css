@@ -17,8 +17,6 @@
 .field { display: grid; gap: 5px; min-width: 0; }
 .field label { font-size: var(--fs-caption); color: var(--muted); font-weight: var(--fw-medium); }
 .control { width: 100%; min-height: 44px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; font-size: var(--fs-body); font-variant-numeric: tabular-nums; transition: border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out); }
-.control:hover { border-color: #d6c6b5; }
-.control:focus { border-color: var(--accent); }
 .control::placeholder { color: #b6a99c; }
 select.control { appearance: auto; background-color: var(--surface); color: var(--text); }
 textarea.control { min-height: 92px; resize: vertical; }
@@ -152,8 +150,7 @@ textarea.control { min-height: 92px; resize: vertical; }
 .detail-row dd { margin: 0; font-weight: var(--fw-medium); text-align: right; overflow-wrap: anywhere; }
 
 .stock-pill, .sold-count-pill { font-size: var(--fs-caption); border-radius: var(--radius-pill); padding: 2px 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.stock-pill { color: var(--muted); background: var(--surface-soft); border: 1px solid var(--line); }
-.sold-count-pill { color: var(--accent); background: #f8ece5; border: 1px solid #ecd3c6; font-weight: var(--fw-medium); }
+.stock-pill, .sold-count-pill { color: var(--ink); background: var(--pill-bg); border: 1.5px solid var(--ink); font-weight: var(--fw-bold); }
 .btn--sell.btn--primary, .btn--sell.btn--text { width: 100%; min-height: 44px; padding: 8px 12px; font-size: var(--fs-caption); letter-spacing: 0.05em; font-weight: var(--fw-bold); }
 .btn--sell.btn--text { color: var(--muted); }
 @media (pointer: fine) {
@@ -165,7 +162,7 @@ textarea.control { min-height: 92px; resize: vertical; }
   .stepper-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
 }
 
-.nav-badge { display: inline-block; margin-left: 6px; min-width: 18px; padding: 1px 6px; border-radius: var(--radius-pill); background: var(--accent); color: #fff; font-size: 0.6875rem; font-weight: var(--fw-bold); line-height: 1.4; text-align: center; font-variant-numeric: tabular-nums; }
+.nav-badge { display: inline-block; margin-left: 6px; min-width: 18px; padding: 1px 6px; border-radius: var(--radius-pill); background: var(--pill-bg); color: var(--ink); font-size: 0.6875rem; font-weight: var(--fw-bold); line-height: 1.4; text-align: center; font-variant-numeric: tabular-nums; }
 
 .orders-page { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: 24px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .orders-page::-webkit-scrollbar { width: 6px; }
@@ -190,7 +187,7 @@ textarea.control { min-height: 92px; resize: vertical; }
 .order-rail-track { position: absolute; left: 12.5%; right: 12.5%; top: 13px; height: 2px; background: var(--line); border-radius: 2px; overflow: hidden; }
 .order-rail-fill { display: block; height: 100%; width: var(--rail-progress, 0%); background: var(--accent); border-radius: 2px; transition: width 520ms var(--ease-out); }
 .order-rail-step { position: relative; z-index: 1; display: grid; justify-items: center; gap: 5px; }
-.rail-dot { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--surface); border: 2px solid var(--line); color: var(--muted); font-size: 0.625rem; font-weight: var(--fw-bold); transition: background-color 300ms var(--ease-out), border-color 300ms var(--ease-out), color 300ms var(--ease-out), transform 300ms var(--ease-out); }
+.rail-dot { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--surface); border: 2px solid var(--line); color: var(--muted); font-size: 0.625rem; font-weight: var(--fw-bold); transition: background-color var(--dur-slow) var(--ease-out), border-color var(--dur-slow) var(--ease-out), color var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out); }
 .rail-dot svg { width: 12px; height: 12px; }
 .rail-label { font-size: 0.6875rem; color: var(--muted); text-align: center; line-height: 1.2; }
 .order-rail-step.is-done .rail-dot { background: var(--accent); border-color: var(--accent); color: #fff; animation: rail-pop 320ms var(--ease-out); }
@@ -237,7 +234,8 @@ textarea.control { min-height: 92px; resize: vertical; }
 .choice button { border-radius: 2px; text-transform: uppercase; letter-spacing: 0.05em; font-size: var(--fs-caption); }
 .choice button.is-active { background: var(--green); color: var(--paper); box-shadow: none; }
 .control { border-radius: var(--radius); border-width: 1px; border-color: var(--line); }
-.control:focus { border-color: var(--ink); box-shadow: none; }
+.control:hover { border-color: var(--muted); }
+.control:focus, .control:focus-visible { outline: none; border: 2px solid var(--ink); box-shadow: none; }
 .field label { text-transform: uppercase; letter-spacing: 0.08em; font-weight: var(--fw-medium); }
 .surface { border: 2px solid var(--ink); border-radius: var(--radius); box-shadow: none; }
 .list { border: 2px solid var(--ink); border-radius: var(--radius); box-shadow: none; }
@@ -252,9 +250,7 @@ textarea.control { min-height: 92px; resize: vertical; }
 .product-name-btn:hover { color: var(--green); text-decoration: underline; text-underline-offset: 2px; }
 .product-name-text { font-weight: var(--fw-medium); }
 .table-item .product-desc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.stock-pill, .sold-count-pill { border-radius: 2px; border: 1.5px solid var(--ink); text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.6875rem; }
-.stock-pill { background: var(--surface); color: var(--text); }
-.sold-count-pill { background: var(--surface-soft); border-color: var(--line); color: var(--muted); }
+.stock-pill, .sold-count-pill { border-radius: 2px; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.6875rem; }
 .product-table-wrap { border: 2px solid var(--ink); border-radius: var(--radius); box-shadow: none; }
 .product-table thead th { background: var(--green); color: var(--paper); text-transform: uppercase; letter-spacing: 0.07em; font-size: 0.6875rem; border-bottom: 2px solid var(--ink); }
 .product-table td { border-bottom: 1px solid var(--line); }
@@ -295,10 +291,9 @@ textarea.control { min-height: 92px; resize: vertical; }
 .photo-thumb img { border-width: 1.5px; border-color: var(--ink); border-radius: var(--radius); }
 .photo-strip { border-radius: var(--radius); }
 .preview-frame { border: 2px solid var(--ink); border-radius: var(--radius); }
-.nav-badge { border-radius: 2px; background: var(--accent); color: var(--ink); border: 1.5px solid var(--ink); }
+.nav-badge { border-radius: 2px; background: var(--pill-bg); color: var(--ink); border: 1.5px solid var(--ink); }
 
-/* Focus: strengthen the existing border — never add a second outline/shadow ring. */
-.control:focus { border-width: 2px; border-color: var(--ink); box-shadow: none; }
+/* Focus: shown by controls themselves; buttons/links keep the shared ring. */
 .order-rail.is-cancelled { opacity: 0.55; }
 .order-status--overdue { border-color: var(--danger); color: var(--danger); background: var(--surface); }
 .order-status--returned { border-color: var(--saved); color: var(--saved); background: var(--surface); }
@@ -317,16 +312,13 @@ textarea.control { min-height: 92px; resize: vertical; }
 @media (max-width: 559px) { .issue-row { grid-template-columns: auto minmax(0, 1fr); } .issue-row .issue-select, .issue-row .issue-qty { grid-column: 1 / -1; justify-self: end; } }
 @keyframes rail-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(23 53 43 / 0.3); } 50% { box-shadow: 0 0 0 5px rgb(23 53 43 / 0); } }
 
-input.control:focus, textarea.control:focus, select.control:focus { border: 2px solid var(--ink); box-shadow: none; }
-
 /* === To ship ledger === */
 .orders-toolbar { position: sticky; top: 0; z-index: 6; display: grid; gap: 10px; padding: 2px 0 10px; background: var(--bg); }
 .order-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
 .order-tabs::-webkit-scrollbar { display: none; }
 .order-tabs button { flex: 0 0 auto; min-height: 40px; padding: 8px 12px; display: inline-flex; align-items: center; gap: 7px; border: 2px solid var(--ink); border-radius: var(--radius); background: var(--surface); font-size: var(--fs-caption); font-weight: var(--fw-medium); text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; }
 .order-tabs button[aria-pressed="true"] { background: var(--green); color: var(--paper); }
-.order-tab-count { font-family: var(--font-mono); font-size: 0.75rem; padding: 0 5px; border: 1px solid var(--line); border-radius: 2px; background: var(--surface-soft); color: var(--text); }
-.order-tabs button[aria-pressed="true"] .order-tab-count { background: var(--accent); border-color: var(--ink); }
+.order-tab-count { font-family: var(--font-mono); font-size: 0.75rem; padding: 0 5px; border: 1.5px solid var(--ink); border-radius: 2px; background: var(--pill-bg); color: var(--ink); font-weight: var(--fw-bold); }
 .order-ledger { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 2px solid var(--ink); border-radius: var(--radius); overflow: hidden; }
 .order-row { display: grid; grid-template-columns: 170px minmax(0, 1fr) 132px auto; grid-template-areas: "main buyer total actions"; gap: 6px 14px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .order-row:last-child { border-bottom: 0; }
@@ -346,7 +338,7 @@ input.control:focus, textarea.control:focus, select.control:focus { border: 2px 
 .order-row-total { grid-area: total; display: grid; gap: 1px; text-align: right; }
 .order-row-total strong { font-family: var(--font-mono); font-size: var(--fs-strong); }
 .order-row-actions { grid-area: actions; display: flex; align-items: center; gap: 6px; }
-.btn--order-action { min-width: 124px; }
+.btn--order-action { min-width: 104px; padding-left: 12px; padding-right: 12px; letter-spacing: 0.04em; }
 @media (max-width: 719px) {
   .order-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main total" "buyer buyer" "actions actions"; row-gap: 7px; }
   .order-row-actions .btn--order-action { flex: 1 1 auto; }
