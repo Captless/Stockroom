@@ -42,6 +42,18 @@ describe('OrderIssueSheet', () => {
     expect(resolveOrder).not.toHaveBeenCalled()
   })
 
+  it('cancels an open sale with restock and refund via Handle issue', async () => {
+    const open: Order = { ...delivered, status: 'to-ship', paidAt: 2, deliveredAt: undefined }
+    render(<OrderIssueSheet order={open} products={[]} onClose={() => {}} notify={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Buyer cancelled' }))
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Cancel sale' })) })
+    expect(resolveOrder).toHaveBeenCalledWith('o1', expect.objectContaining({
+      status: 'cancelled',
+      items: [{ productId: 'p1', reverseQty: 2, restockQty: 2 }],
+      refund: expect.objectContaining({ amount: 30000 }),
+    }))
+  })
+
   it('requires a reason before submitting', async () => {
     render(<OrderIssueSheet order={delivered} products={[]} onClose={() => {}} notify={() => {}} />)
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Process return' })) })

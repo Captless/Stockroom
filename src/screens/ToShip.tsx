@@ -1,67 +1,96 @@
 import { useMemo, useState } from 'react'
 import { useData } from '../data/useData'
-import { cancelOrder, markOrderDelivered, markOrderPacked, markOrderShipped } from '../data/repository'
+import { markOrderDelivered, markOrderPacked, markOrderShipped } from '../data/repository'
 import { formatMoney, formatSignedMoney } from '../domain/money'
-import { actionLabel, canCancelOrder, dueStamp, formatAge, itemTotal, nextOrderAction, orderNumber, orderRealizedProfit, orderStatusLabel, orderTotal, orderUnits, paymentDueAt, type OrderAction } from '../domain/orders'
+import { actionLabel, dueStamp, formatAge, nextOrderAction, orderNumber, orderRealizedProfit, orderStatusLabel, orderTotal, orderUnits, paymentDueAt, type OrderAction } from '../domain/orders'
 import type { Order, Product } from '../domain/types'
-import { Button, ConfirmSheet } from '../components/ui'
-import { OrderRail } from '../components/OrderRail'
+import { Button } from '../components/ui'
 import { ProductThumb } from '../components/ProductThumb'
 import { Loading } from './common'
 
-function OrderCard({ order, products, busy, onAction, onOpenDetail, onCancel, onResolve, history }: {
+type OrderTab = 'needs' | 'transit' | 'delivered' | 'returns' | 'cancelled'
+
+const TABS: { value: OrderTab; label: string }[] = [
+  { value: 'needs', label: 'Needs action' },
+  { value: 'transit', label: 'In transit' },
+  { value: 'delivered', label: 'Delivered' },
+  { value: 'returns', label: 'Returns & losses' },
+  { value: 'cancelled', label: 'Cancelled' },
+]
+
+function stampText(order: Order): string | null {
+  if (order.status === 'delivered' || order.status === 'cancelled' || order.status === 'returned' || order.status === 'lost') {
+    return orderStatusLabel(order)
+  }
+  if (order.status === 'shipped') return 'Shipped'
+  const due = dueStamp(order)
+  if (due) return due
+  return order.packedAt ? 'Packed' : 'Paid'
+}
+
+function matchesQuery(order: Order, query: string): boolean {
+  const q = query.trim().toLocaleLowerCase()
+  if (!q) return true
+  const haystack = [
+    orderNumber(order.number),
+    String(order.number),
+    order.customer ?? '',
+    order.platform ?? '',
+    order.contact ?? '',
+    order.tracking ?? '',
+    ...order.items.map(i => i.title),
+  ].join(' ').toLocaleLowerCase()
+  return q.split(/\s+/).every(part => haystack.includes(part))
+}
+
+function OrderRow({ order, products, busy, onAction, onOpenDetail, onResolve }: {
   order: Order
   products: Product[]
   busy: boolean
   onAction: (action: Exclude<OrderAction, null>) => void
   onOpenDetail: () => void
-  onCancel: () => void
   onResolve: () => void
-  history?: boolean
 }) {
   const action = nextOrderAction(order)
   const byId = useMemo(() => new Map(products.map(p => [p.id, p])), [products])
   const buyer = [order.customer, order.platform, order.contact].filter(Boolean).join(' · ')
-  const stamp = dueStamp(order)
+  const stamp = stampText(order)
+  const overdue = stamp?.startsWith('Overdue') ?? false
   const issueLabel = order.status === 'delivered' ? 'Return / refund' : 'Handle issue'
   const showIssue = order.status === 'to-ship' || order.status === 'shipped' || order.status === 'delivered'
-  return <li className={`order-card${history ? ' order-card--history' : ''}`}>
-    <div className="order-head">
-      <div className="order-head-text">
+  const age = order.status === 'shipped'
+    ? `Shipped ${formatAge(order.shippedAt ?? order.updatedAt)}`
+    : order.status === 'to-ship'
+      ? `Waiting ${formatAge(order.createdAt)}`
+      : `Updated ${formatAge(order.updatedAt)}`
+  return <li className={`order-row${overdue ? ' is-overdue' : ''}`}>
+    <div className="order-row-main">
+      <div className="order-row-top">
         <button type="button" className="order-number-btn" onClick={onOpenDetail} aria-label={`View order ${orderNumber(order.number)}`}>{orderNumber(order.number)}</button>
-        <p className="caption">{history ? `Updated ${formatAge(order.updatedAt)}` : order.status === 'shipped' ? `Shipped ${formatAge(order.shippedAt ?? order.updatedAt)}` : `Waiting ${formatAge(order.createdAt)}`}</p>
+        {stamp && <span className={`order-status order-status--${order.status}${overdue ? ' order-status--overdue' : stamp.startsWith('Unpaid') ? ' order-status--unpaid' : ''}`}>{stamp}</span>}
       </div>
-      {history && <span className={`order-status order-status--${order.status}`}>{orderStatusLabel(order)}</span>}
-      {!history && stamp && <span className={`order-status ${stamp.startsWith('Overdue') ? 'order-status--overdue' : 'order-status--unpaid'}`}>{stamp}</span>}
+      <p className="caption">{age}</p>
     </div>
-    {buyer && <p className="caption order-buyer">{buyer}</p>}
-    {order.note && <p className="order-note">{order.note}</p>}
-    <ul className="order-items">
-      {order.items.map(item => <li key={item.productId} className="order-item">
-        <ProductThumb product={byId.get(item.productId)} />
-        <div className="order-item-info">
-          <p className="order-item-title">{item.title}</p>
-          <p className="caption">{item.qty} × {formatMoney(item.salePrice)}</p>
-        </div>
-        <span className="tabular order-item-total">{formatMoney(itemTotal(item))}</span>
-      </li>)}
-    </ul>
-    <OrderRail order={order} />
-    <div className="order-summary">
-      <span className="caption">{orderUnits(order)} unit{orderUnits(order) === 1 ? '' : 's'} · profit {formatMoney(orderRealizedProfit(order))}</span>
-      <strong className="tabular">{formatMoney(orderTotal(order))}</strong>
+    <div className="order-row-buyer">
+      <p className="truncate">{buyer || 'No buyer details'}</p>
+      <div className="order-row-items">
+        <span className="thumb-stack" aria-hidden="true">
+          {order.items.slice(0, 3).map(item => <ProductThumb key={item.productId} product={byId.get(item.productId)} className="thumb-xs" />)}
+        </span>
+        <span className="caption truncate">{orderUnits(order)} item{orderUnits(order) === 1 ? '' : 's'} · {order.items.map(i => i.title).join(', ')}</span>
+        {order.paymentProof && <button type="button" className="order-proof-thumb" onClick={onOpenDetail} aria-label={`View payment proof for order ${orderNumber(order.number)}`}>
+          <img src={order.paymentProof} alt="" width={28} height={28} />
+        </button>}
+      </div>
     </div>
-    {order.refund && order.status === 'delivered' && <p className="caption order-tracking">Refunded {formatMoney(order.refund.amount)}{order.refund.method ? ` via ${order.refund.method}` : ''}</p>}
-    {order.tracking && <p className="caption order-tracking">Tracking {order.tracking}</p>}
-    {order.paymentProof && <button type="button" className="payment-proof-link" onClick={onOpenDetail} aria-label={`View payment proof for order ${orderNumber(order.number)}`}>
-      <img className="payment-thumb" src={order.paymentProof} alt="" width={48} height={48} />
-      <span className="caption">Payment proof · view</span>
-    </button>}
-    {(action || showIssue || (!history && canCancelOrder(order))) && <div className="order-actions">
-      {action && <Button onClick={() => onAction(action)} disabled={busy}>{actionLabel(action)}</Button>}
+    <div className="order-row-total">
+      <strong>{formatMoney(orderTotal(order))}</strong>
+      <span className="caption">profit {formatMoney(orderRealizedProfit(order))}</span>
+    </div>
+    <div className="order-row-actions">
+      {action && <Button className="btn--order-action" onClick={() => onAction(action)} disabled={busy}>{actionLabel(action)}</Button>}
       {showIssue && <Button variant="text" onClick={onResolve} disabled={busy}>{issueLabel}</Button>}
-      {!history && canCancelOrder(order) && <Button variant="text" onClick={onCancel} disabled={busy}>Cancel order</Button>}
-    </div>}
+    </div>
   </li>
 }
 
@@ -72,12 +101,14 @@ export function ToShip({ notify, onOpenOrder, onUploadProof, onResolveOrder }: {
   onResolveOrder: (order: Order) => void
 }) {
   const data = useData()
+  const [tab, setTab] = useState<OrderTab>('needs')
+  const [query, setQuery] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
-  const [cancelling, setCancelling] = useState<Order | null>(null)
 
   if (!data) return <Loading />
   const { products, orders } = data
   const now = Date.now()
+
   const needsAction = orders
     .filter(o => o.status === 'to-ship')
     .sort((a, b) => {
@@ -87,18 +118,33 @@ export function ToShip({ notify, onOpenOrder, onUploadProof, onResolveOrder }: {
     })
   const inTransit = orders.filter(o => o.status === 'shipped').sort((a, b) => (a.shippedAt ?? a.updatedAt) - (b.shippedAt ?? b.updatedAt))
   const delivered = orders.filter(o => o.status === 'delivered')
-  const cancelled = orders.filter(o => o.status === 'cancelled')
   const returnsLost = orders.filter(o => o.status === 'returned' || o.status === 'lost')
+  const cancelled = orders.filter(o => o.status === 'cancelled')
   const openCount = needsAction.length + inTransit.length
+  const overdueCount = needsAction.filter(o => !o.paidAt && paymentDueAt(o) < now).length
+
+  const byTab: Record<OrderTab, Order[]> = {
+    needs: needsAction,
+    transit: inTransit,
+    delivered,
+    returns: returnsLost,
+    cancelled,
+  }
+  const visible = byTab[tab].filter(o => matchesQuery(o, query))
   const deliveredProfit = delivered.reduce((sum, o) => sum + orderRealizedProfit(o), 0)
   const refundedTotal = returnsLost.reduce((sum, o) => sum + (o.refund?.amount ?? 0), 0)
+  const caption = tab === 'needs'
+    ? overdueCount > 0 ? `${overdueCount} overdue — oldest first` : 'Oldest first'
+    : tab === 'transit' ? 'Awaiting delivery confirmation'
+    : tab === 'delivered' ? `Realized profit ${formatSignedMoney(deliveredProfit)}`
+    : tab === 'returns' ? `Refunded ${formatMoney(refundedTotal)}`
+    : 'Stock restored · ₱0 realized'
 
   async function run(order: Order, work: () => Promise<void>, message: string) {
     setBusyId(order.id)
     try {
       await work()
       notify(message)
-      setCancelling(null)
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Could not update order.')
     } finally {
@@ -113,51 +159,40 @@ export function ToShip({ notify, onOpenOrder, onUploadProof, onResolveOrder }: {
     else void run(order, () => markOrderDelivered(order.id), `Order ${orderNumber(order.number)} delivered…`)
   }
 
-  const card = (order: Order, isHistory = false) => <OrderCard
-    key={order.id}
-    order={order}
-    products={products}
-    busy={busyId === order.id}
-    history={isHistory}
-    onAction={action => handleAction(order, action)}
-    onOpenDetail={() => onOpenOrder(order.id)}
-    onCancel={() => setCancelling(order)}
-    onResolve={() => onResolveOrder(order)}
-  />
-
   return <div className="orders-page">
     <div className="page-head"><h1>To ship</h1><p className="caption">{openCount} open order{openCount === 1 ? '' : 's'}</p></div>
 
-    <section className="orders-section">
-      <div className="list-heading"><h2>Needs action · {needsAction.length}</h2></div>
-      {needsAction.length ? <ul className="order-list">{needsAction.map(order => card(order))}</ul> : <p className="empty">No orders waiting. Sales start in Inventory.</p>}
-    </section>
+    <div className="orders-toolbar">
+      <div className="field">
+        <label htmlFor="orders-search">Search</label>
+        <input id="orders-search" name="q" className="control" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search" />
+      </div>
+      <div className="order-tabs" role="group" aria-label="Order category">
+        {TABS.map(t => <button
+          key={t.value}
+          type="button"
+          aria-pressed={tab === t.value}
+          onClick={() => setTab(t.value)}
+        >
+          {t.label}<span className="order-tab-count">{byTab[t.value].length}</span>
+        </button>)}
+      </div>
+      <p className="caption" aria-live="polite">{caption}{query.trim() ? ` · ${visible.length} matching` : ''}</p>
+    </div>
 
-    {inTransit.length > 0 && <section className="orders-section">
-      <div className="list-heading"><h2>In transit · {inTransit.length}</h2></div>
-      <ul className="order-list">{inTransit.map(order => card(order))}</ul>
-    </section>}
-
-    {delivered.length > 0 && <section className="orders-section">
-      <div className="list-heading"><h2>Delivered · {delivered.length}</h2><p className="caption">Realized profit {formatSignedMoney(deliveredProfit)}</p></div>
-      <ul className="order-list">{delivered.map(order => card(order, true))}</ul>
-    </section>}
-
-    {returnsLost.length > 0 && <section className="orders-section">
-      <div className="list-heading"><h2>Returns & losses · {returnsLost.length}</h2><p className="caption">Refunded {formatMoney(refundedTotal)}</p></div>
-      <ul className="order-list">{returnsLost.map(order => card(order, true))}</ul>
-    </section>}
-
-    {cancelled.length > 0 && <section className="orders-section">
-      <div className="list-heading"><h2>Cancelled · {cancelled.length}</h2><p className="caption">Stock restored · ₱0 realized</p></div>
-      <ul className="order-list">{cancelled.map(order => card(order, true))}</ul>
-    </section>}
-
-    <ConfirmSheet open={!!cancelling} onClose={() => setCancelling(null)} title="Cancel order" confirmLabel="Yes, cancel order" onConfirm={() => cancelling && void run(cancelling, () => cancelOrder(cancelling.id), `Order ${orderNumber(cancelling.number)} cancelled…`)} loading={!!cancelling && busyId === cancelling.id}>
-      {cancelling && <>
-        <p><strong>{orderNumber(cancelling.number)}</strong> · {orderUnits(cancelling)} unit{orderUnits(cancelling) === 1 ? '' : 's'} · {formatMoney(orderTotal(cancelling))}</p>
-        <p className="caption">All items return to stock and the sale profit is removed. This cannot be undone.</p>
-      </>}
-    </ConfirmSheet>
+    {visible.length > 0 ? <ul className="order-ledger">
+      {visible.map(order => <OrderRow
+        key={order.id}
+        order={order}
+        products={products}
+        busy={busyId === order.id}
+        onAction={action => handleAction(order, action)}
+        onOpenDetail={() => onOpenOrder(order.id)}
+        onResolve={() => onResolveOrder(order)}
+      />)}
+    </ul> : <div className="inventory-empty">
+      <p className="empty">{query.trim() ? 'No matching orders.' : 'No orders in this category.'}</p>
+      {query.trim() && <Button variant="text" onClick={() => setQuery('')}>Clear search</Button>}
+    </div>}
   </div>
 }
