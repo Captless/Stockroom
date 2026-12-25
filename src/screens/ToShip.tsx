@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useData } from '../data/useData'
 import { markOrderDelivered, markOrderPacked, markOrderShipped } from '../data/repository'
-import { formatMoney, formatSignedMoney } from '../domain/money'
-import { actionAriaLabel, actionLabel, dueStamp, formatAge, nextOrderAction, orderNumber, orderRealizedProfit, orderStatusLabel, orderTotal, orderUnits, paymentDueAt, type OrderAction } from '../domain/orders'
+import { formatDate, formatMoney, formatSignedMoney } from '../domain/money'
+import { actionAriaLabel, actionLabel, dueStamp, formatAge, isPaymentDone, nextOrderAction, orderNumber, orderRealizedProfit, orderStatusLabel, orderTotal, orderUnits, paymentDueAt, type OrderAction } from '../domain/orders'
 import type { Order, Product } from '../domain/types'
 import { Button } from '../components/ui'
 import { ProductThumb } from '../components/ProductThumb'
@@ -44,13 +44,15 @@ function matchesQuery(order: Order, query: string): boolean {
   return q.split(/\s+/).every(part => haystack.includes(part))
 }
 
-function OrderRow({ order, products, busy, onAction, onOpenDetail, onResolve }: {
+function OrderRow({ order, products, busy, expanded, onAction, onOpenDetail, onResolve, onToggle }: {
   order: Order
   products: Product[]
   busy: boolean
+  expanded: boolean
   onAction: (action: Exclude<OrderAction, null>) => void
   onOpenDetail: () => void
   onResolve: () => void
+  onToggle: () => void
 }) {
   const action = nextOrderAction(order)
   const byId = useMemo(() => new Map(products.map(p => [p.id, p])), [products])
@@ -60,38 +62,69 @@ function OrderRow({ order, products, busy, onAction, onOpenDetail, onResolve }: 
   const issueLabel = order.status === 'delivered' ? 'Return / refund' : 'Handle issue'
   const showIssue = order.status === 'to-ship' || order.status === 'shipped' || order.status === 'delivered'
   const age = order.status === 'shipped'
-    ? `Shipped ${formatAge(order.shippedAt ?? order.updatedAt)}`
+    ? `Shipped ${formatAge(order.shippedAt ?? order.updatedAt)} ago`
     : order.status === 'to-ship'
-      ? `Waiting ${formatAge(order.createdAt)}`
-      : `Updated ${formatAge(order.updatedAt)}`
-  return <li className={`order-row${overdue ? ' is-overdue' : ''}`}>
-    <div className="order-row-main">
-      <div className="order-row-top">
-        <button type="button" className="order-number-btn" onClick={onOpenDetail} aria-label={`View order ${orderNumber(order.number)}`}>{orderNumber(order.number)}</button>
-        {stamp && <span className={`order-status order-status--${order.status}${overdue ? ' order-status--overdue' : stamp.startsWith('Unpaid') ? ' order-status--unpaid' : ''}`}>{stamp}</span>}
+      ? `Open ${formatAge(order.createdAt)}`
+      : `Updated ${formatAge(order.updatedAt)} ago`
+  const primary = order.items[0]?.title ?? 'Order'
+  const more = order.items.length - 1
+  const panelId = `order-panel-${order.id}`
+  return <li className={`order-row-wrap${overdue ? ' is-overdue' : ''}`}>
+    <div className="order-row">
+      <div className="order-row-main">
+        <div className="order-row-top">
+          <button type="button" className="order-number-btn" onClick={onOpenDetail} aria-label={`View order ${orderNumber(order.number)}`}>{orderNumber(order.number)}</button>
+          {stamp && <span className={`order-status order-status--${order.status}${overdue ? ' order-status--overdue' : stamp.startsWith('Unpaid') ? ' order-status--unpaid' : ''}`}>{stamp}</span>}
+        </div>
+        <p className="caption">{age}</p>
       </div>
-      <p className="caption">{age}</p>
-    </div>
-    <div className="order-row-buyer">
-      <p className="truncate">{buyer || 'No buyer details'}</p>
-      <div className="order-row-items">
-        <span className="thumb-stack" aria-hidden="true">
-          {order.items.slice(0, 3).map(item => <ProductThumb key={item.productId} product={byId.get(item.productId)} className="thumb-xs" />)}
-        </span>
-        <span className="caption truncate">{orderUnits(order)} item{orderUnits(order) === 1 ? '' : 's'} · {order.items.map(i => i.title).join(', ')}</span>
-        {order.paymentProof && <button type="button" className="order-proof-thumb" onClick={onOpenDetail} aria-label={`View payment proof for order ${orderNumber(order.number)}`}>
-          <img src={order.paymentProof} alt="" width={28} height={28} />
-        </button>}
+      <div className="order-row-buyer">
+        <p className="order-primary truncate">{primary}{more > 0 ? <span className="caption"> +{more} more</span> : ''}</p>
+        <p className="caption truncate">{buyer || 'No buyer details'} · {orderUnits(order)} item{orderUnits(order) === 1 ? '' : 's'}</p>
+      </div>
+      <div className="order-row-total">
+        <strong>{formatMoney(orderTotal(order))}</strong>
+        <span className="caption">profit {formatSignedMoney(orderRealizedProfit(order))}</span>
+      </div>
+      <div className="order-row-actions">
+        {action && <Button className="btn--order-action" onClick={() => onAction(action)} disabled={busy} aria-label={actionAriaLabel(action, order.number)}>{actionLabel(action)}</Button>}
+        {showIssue && <Button variant="text" onClick={onResolve} disabled={busy}>{issueLabel}</Button>}
+        <button type="button" className="order-expand-btn" onClick={onToggle} aria-expanded={expanded} aria-controls={panelId} aria-label={`${expanded ? 'Hide' : 'Show'} details for order ${orderNumber(order.number)}`}>
+          <svg className={`chevron order-expand-icon${expanded ? ' is-open' : ''}`} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
+        </button>
       </div>
     </div>
-    <div className="order-row-total">
-      <strong>{formatMoney(orderTotal(order))}</strong>
-      <span className="caption">profit {formatMoney(orderRealizedProfit(order))}</span>
-    </div>
-    <div className="order-row-actions">
-      {action && <Button className="btn--order-action" onClick={() => onAction(action)} disabled={busy} aria-label={actionAriaLabel(action, order.number)}>{actionLabel(action)}</Button>}
-      {showIssue && <Button variant="text" onClick={onResolve} disabled={busy}>{issueLabel}</Button>}
-    </div>
+    {expanded && <div id={panelId} className="order-details-panel">
+      <div className="order-details-grid">
+        <section className="order-details-block">
+          <h3>Items</h3>
+          <ul className="order-items">
+            {order.items.map(item => <li key={item.productId} className="order-item">
+              <ProductThumb product={byId.get(item.productId)} />
+              <div className="order-item-info">
+                <p className="order-item-title">{item.title}</p>
+                <p className="caption">{item.qty} × {formatMoney(item.salePrice)}</p>
+              </div>
+              <span className="tabular order-item-total">{formatMoney(item.qty * item.salePrice)}</span>
+            </li>)}
+          </ul>
+        </section>
+        <section className="order-details-block">
+          <h3>Details</h3>
+          <dl className="detail-list">
+            <div className="detail-row"><dt>Buyer</dt><dd>{order.customer || '—'}</dd></div>
+            <div className="detail-row"><dt>Platform</dt><dd>{order.platform || '—'}</dd></div>
+            <div className="detail-row"><dt>Contact</dt><dd>{order.contact || '—'}</dd></div>
+            <div className="detail-row"><dt>Payment</dt><dd>{isPaymentDone(order) ? `Paid${order.paidAt ? ` · ${formatDate(order.paidAt)}` : ''}` : (dueStamp(order) ?? 'Unpaid')}</dd></div>
+            <div className="detail-row"><dt>Tracking</dt><dd>{order.tracking || '—'}</dd></div>
+            {order.note && <div className="detail-row"><dt>Note</dt><dd>{order.note}</dd></div>}
+          </dl>
+          {order.paymentProof && <button type="button" className="order-proof-thumb order-proof-thumb--lg" onClick={onOpenDetail} aria-label={`View payment proof for order ${orderNumber(order.number)}`}>
+            <img src={order.paymentProof} alt="Payment proof" width={56} height={56} />
+          </button>}
+        </section>
+      </div>
+    </div>}
   </li>
 }
 
@@ -105,6 +138,7 @@ export function ToShip({ notify, onOpenOrder, onUploadProof, onResolveOrder }: {
   const [tab, setTab] = useState<OrderTab>('needs')
   const [query, setQuery] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [expandedId, setExpandedId] = useState<string | null>(null)
 
   if (!data) return <Loading />
   const { products, orders } = data
@@ -187,9 +221,11 @@ export function ToShip({ notify, onOpenOrder, onUploadProof, onResolveOrder }: {
         order={order}
         products={products}
         busy={busyId === order.id}
+        expanded={expandedId === order.id}
         onAction={action => handleAction(order, action)}
         onOpenDetail={() => onOpenOrder(order.id)}
         onResolve={() => onResolveOrder(order)}
+        onToggle={() => setExpandedId(id => id === order.id ? null : order.id)}
       />)}
     </ul> : <div className="inventory-empty">
       <p className="empty">{query.trim() ? 'No matching orders.' : 'No orders in this category.'}</p>

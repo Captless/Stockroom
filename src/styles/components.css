@@ -320,12 +320,14 @@ textarea.control { min-height: 92px; resize: vertical; }
 .order-tabs button[aria-pressed="true"] { background: var(--green); color: var(--paper); }
 .order-tab-count { font-family: var(--font-mono); font-size: 0.75rem; padding: 0 5px; border: 1.5px solid var(--ink); border-radius: 2px; background: var(--pill-bg); color: var(--ink); font-weight: var(--fw-bold); }
 .order-ledger { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 2px solid var(--ink); border-radius: var(--radius); overflow: hidden; }
-.order-row { display: grid; grid-template-columns: 170px minmax(0, 1fr) 132px auto; grid-template-areas: "main buyer total actions"; gap: 6px 14px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line); }
-.order-row:last-child { border-bottom: 0; }
-.order-row.is-overdue { box-shadow: none; }
+.order-row-wrap { border-bottom: 1px solid var(--line); }
+.order-row-wrap:last-child { border-bottom: 0; }
+.order-row { display: grid; grid-template-columns: 170px minmax(0, 1fr) 132px auto; grid-template-areas: "main buyer total actions"; gap: 6px 14px; align-items: center; padding: 10px 12px; }
+.order-row-wrap.is-overdue .order-row { background: rgb(159 59 42 / 0.03); }
 .order-row-main { grid-area: main; display: grid; gap: 2px; min-width: 0; }
 .order-row-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .order-row-buyer { grid-area: buyer; display: grid; gap: 3px; min-width: 0; }
+.order-primary { font-weight: var(--fw-medium); min-width: 0; }
 .order-row-items { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .thumb-stack { display: flex; flex: 0 0 auto; }
 .thumb-stack .sell-thumb { margin-left: -8px; }
@@ -339,9 +341,19 @@ textarea.control { min-height: 92px; resize: vertical; }
 .order-row-total strong { font-family: var(--font-mono); font-size: var(--fs-strong); }
 .order-row-actions { grid-area: actions; display: flex; align-items: center; gap: 6px; }
 .btn--order-action { min-width: 104px; padding-left: 12px; padding-right: 12px; letter-spacing: 0.04em; }
+.order-expand-btn { width: 44px; height: 44px; display: inline-grid; place-items: center; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--muted); flex: 0 0 auto; }
+.order-expand-btn:hover { color: var(--green); border-color: var(--muted); }
+.order-expand-icon { transition: transform var(--dur-fast) var(--ease-out); }
+.order-expand-icon.is-open { transform: rotate(180deg); }
+.order-details-panel { padding: 0 12px 12px; border-top: 1px dashed var(--line); background: var(--surface-soft); }
+.order-details-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; padding-top: 12px; }
+.order-details-block { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.order-details-block h3 { margin: 0; font-family: var(--font-serif); font-size: var(--fs-caption); text-transform: uppercase; letter-spacing: 0.05em; }
+.order-proof-thumb--lg { width: 56px; height: 56px; }
 @media (max-width: 719px) {
   .order-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main total" "buyer buyer" "actions actions"; row-gap: 7px; }
   .order-row-actions .btn--order-action { flex: 1 1 auto; }
+  .order-details-grid { grid-template-columns: 1fr; }
 }
 
 /* === Inventory ledger layout === */

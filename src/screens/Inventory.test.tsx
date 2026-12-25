@@ -34,13 +34,13 @@ describe('Inventory single ledger table', () => {
     state.orders = []
   })
 
-  it('shows in-stock and sold-out groups in one inventory table', () => {
+  it('shows in-stock and sold-out items in one merged inventory table', () => {
     render(<Inventory notify={() => {}} onOpenOrder={() => {}} />)
     expect(screen.getByRole('button', { name: 'Edit Active Hoodie' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Edit Sold Dress' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Undo sale' })).toBeTruthy()
-    expect(screen.getByText('In stock · 1')).toBeTruthy()
-    expect(screen.getByText('Sold out · 1')).toBeTruthy()
+    expect(screen.queryByText('In stock · 1')).toBeNull()
+    expect(screen.queryByText('Sold out · 1')).toBeNull()
     expect(screen.queryByRole('group', { name: 'Stock filter' })).toBeNull()
   })
 

@@ -106,6 +106,7 @@ export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void
   const visible = filterProducts(products, query, 'all')
   const inStock = visible.filter(p => !isSold(p))
   const soldOut = visible.filter(isSold).sort((a, b) => lastSaleAt(b) - lastSaleAt(a))
+  const rows = [...inStock, ...soldOut]
   const activeCount = products.filter(p => !isSold(p)).length
   const soldCount = products.length - activeCount
   const hasFilters = !!query.trim()
@@ -126,7 +127,6 @@ export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void
   const boughtValue = visible.reduce((sum, p) => sum + p.costPrice * p.stock, 0)
   const saleValue = visible.reduce((sum, p) => sum + p.salePrice * p.stock, 0)
   const stockMargin = visible.reduce((sum, p) => sum + (p.salePrice - p.costPrice) * p.stock, 0)
-  const colSpan = selecting ? 7 : 6
 
   function row(p: Product) {
     const sold = isSold(p)
@@ -213,14 +213,7 @@ export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void
               </tr>
             </thead>
             <tbody role="rowgroup">
-              {inStock.length > 0 && <>
-                <tr className="table-group" role="row"><td role="cell" colSpan={colSpan}>In stock · {inStock.length}</td></tr>
-                {inStock.map(row)}
-              </>}
-              {soldOut.length > 0 && <>
-                <tr className="table-group" role="row"><td role="cell" colSpan={colSpan}>Sold out · {soldOut.length}</td></tr>
-                {soldOut.map(row)}
-              </>}
+              {rows.map(row)}
             </tbody>
             <tfoot role="rowgroup">
               <tr role="row">
