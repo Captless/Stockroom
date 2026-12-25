@@ -38,6 +38,11 @@
   --dur-slow: 300ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --space: 16px;
+  --space-1: 4px;
+  --space-2: 6px;
+  --space-3: 8px;
+  --space-4: 10px;
+  --space-5: 12px;
   --radius: 3px;
   --radius-lg: 4px;
   --radius-pill: 3px;

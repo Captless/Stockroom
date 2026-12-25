@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useData } from '../data/useData'
 import { markOrderDelivered, markOrderPacked, markOrderShipped } from '../data/repository'
-import { formatDate, formatMoney, formatSignedMoney } from '../domain/money'
-import { actionAriaLabel, actionLabel, dueStamp, formatAge, isPaymentDone, nextOrderAction, orderNumber, orderRealizedProfit, orderStatusLabel, orderTotal, orderUnits, paymentDueAt, type OrderAction } from '../domain/orders'
+import { formatDate, formatMoney } from '../domain/money'
+import { actionAriaLabel, actionLabel, dueStamp, formatAge, isPaymentDone, nextOrderAction, orderNumber, orderStatusLabel, orderTotal, orderUnits, paymentDueAt, type OrderAction } from '../domain/orders'
 import type { Order, Product } from '../domain/types'
 import { Button } from '../components/ui'
 import { ProductThumb } from '../components/ProductThumb'
@@ -84,7 +84,6 @@ function OrderRow({ order, products, busy, expanded, onAction, onOpenDetail, onR
       </div>
       <div className="order-row-total">
         <strong>{formatMoney(orderTotal(order))}</strong>
-        <span className="caption">profit {formatSignedMoney(orderRealizedProfit(order))}</span>
       </div>
       <div className="order-row-actions">
         {action && <Button className="btn--order-action" onClick={() => onAction(action)} disabled={busy} aria-label={actionAriaLabel(action, order.number)}>{actionLabel(action)}</Button>}
@@ -168,12 +167,11 @@ export function ToShip({ notify, onOpenOrder, onUploadProof, onResolveOrder }: {
     cancelled,
   }
   const visible = byTab[tab].filter(o => matchesQuery(o, query))
-  const deliveredProfit = delivered.reduce((sum, o) => sum + orderRealizedProfit(o), 0)
   const refundedTotal = returnsLost.reduce((sum, o) => sum + (o.refund?.amount ?? 0), 0)
   const caption = tab === 'needs'
     ? overdueCount > 0 ? `${overdueCount} overdue — oldest first` : 'Oldest first'
     : tab === 'transit' ? 'Awaiting delivery confirmation'
-    : tab === 'delivered' ? `Realized profit ${formatSignedMoney(deliveredProfit)}`
+    : tab === 'delivered' ? 'All delivered orders'
     : tab === 'returns' ? `Refunded ${formatMoney(refundedTotal)}`
     : 'Stock restored · ₱0 realized'
 
