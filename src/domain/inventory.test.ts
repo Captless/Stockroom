@@ -110,8 +110,8 @@ describe('inventory', () => {
       product('c', { title: 'Leather Boots', description: 'size 9', soldAt: 9 }),
       product('d', { title: 'Hidden', deletedAt: 9 }),
     ]
-    expect(filterProducts(products, 'DENIM').map(p => p.id)).toEqual(['a', 'b'])
-    expect(filterProducts(products, '', 'all').map(p => p.id)).toEqual(['a', 'b', 'c'])
+    expect(filterProducts(products, 'DENIM').map(p => p.id)).toEqual(['a'])
+    expect(filterProducts(products, '', 'active').map(p => p.id)).toEqual(['a'])
     expect(filterProducts(products, '', 'sold').map(p => p.id)).toEqual(['b', 'c'])
     expect(filterProducts(products, 'none').map(p => p.id)).toEqual([])
   })
@@ -130,11 +130,14 @@ describe('inventory', () => {
     const partial = applySale(product('partial', { stock: 12 }), 1, 10)
     expect(isSold(partial)).toBe(false)
     expect(hasSales(partial)).toBe(true)
-    expect(filterProducts([partial], '', 'sold').map(p => p.id)).toEqual(['partial'])
-    expect(filterProducts([partial], '', 'all').map(p => p.id)).toEqual(['partial'])
+    expect(filterProducts([partial], '', 'sold')).toEqual([])
+    expect(filterProducts([partial], '', 'active').map(p => p.id)).toEqual(['partial'])
     const done = applySale(partial, 11, 20)
     expect(hasSales(done)).toBe(true)
     expect(hasSales(product('fresh'))).toBe(false)
+    expect(filterProducts([partial], '', 'active').map(p => p.id)).toEqual(['partial'])
+    expect(filterProducts([partial], '', 'sold')).toEqual([])
+    expect(filterProducts([done], '', 'sold').map(p => p.id)).toEqual(['partial'])
   })
 
   it('uses first uploaded image as cover and falls back to legacy image', () => {

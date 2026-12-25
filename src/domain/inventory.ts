@@ -1,6 +1,6 @@
 import type { Product, SaleEvent } from './types'
 
-export type StockFilter = 'all' | 'sold'
+export type StockFilter = 'active' | 'sold'
 export type ProfitPeriod = 'today' | '7d' | 'month' | 'all'
 
 export const isSold = (p: Product): boolean => p.stock === 0 || !!p.soldAt
@@ -127,9 +127,9 @@ export function periodProfit(products: Product[], period: ProfitPeriod, now = Da
   return total
 }
 
-export function filterProducts(products: Product[], query: string, filter: StockFilter = 'all'): Product[] {
+export function filterProducts(products: Product[], query: string, filter: StockFilter = 'active'): Product[] {
   const q = query.trim().toLocaleLowerCase()
   return products.filter(p => !p.deletedAt
     && (!q || p.title.toLocaleLowerCase().includes(q) || p.description.toLocaleLowerCase().includes(q))
-    && (filter === 'all' || hasSales(p)))
+    && (filter === 'active' ? !isSold(p) : isSold(p)))
 }

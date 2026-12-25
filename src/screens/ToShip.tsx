@@ -1,28 +1,23 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useData } from '../data/useData'
 import { cancelOrder, markOrderDelivered, markOrderPacked, markOrderShipped } from '../data/repository'
-import { coverImage } from '../domain/inventory'
 import { formatMoney } from '../domain/money'
+import { readProofImage } from '../domain/photo'
 import { actionLabel, canCancelOrder, formatAge, itemTotal, nextOrderAction, orderNumber, orderProfit, orderStatusLabel, orderTotal, orderUnits, type OrderAction } from '../domain/orders'
 import type { Order, Product } from '../domain/types'
-import { Button, ConfirmSheet, Field, Sheet } from '../components/ui'
+import { Button, ConfirmSheet } from '../components/ui'
+import { OrderDetailSheet } from '../components/OrderDetailSheet'
 import { OrderRail } from '../components/OrderRail'
 import { PaymentProofSheet } from '../components/PaymentProofSheet'
+import { ProductThumb } from '../components/ProductThumb'
 import { Loading } from './common'
 
-function ItemThumb({ product }: { product?: Product }) {
-  const thumb = product ? coverImage(product) : undefined
-  return <div className="sell-thumb order-item-thumb" aria-hidden="true">
-    {thumb ? <img src={thumb} alt="" width={48} height={48} /> : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><polyline points="21 16 15 10 5 19"/></svg>}
-  </div>
-}
-
-function OrderCard({ order, products, busy, onAction, onPayment, onCancel, history }: {
+function OrderCard({ order, products, busy, onAction, onOpenDetail, onCancel, history }: {
   order: Order
   products: Product[]
   busy: boolean
   onAction: (action: Exclude<OrderAction, null>) => void
-  onPayment: () => void
+  onOpenDetail: () => void
   onCancel: () => void
   history?: boolean
 }) {
@@ -32,7 +27,7 @@ function OrderCard({ order, products, busy, onAction, onPayment, onCancel, histo
   return <li className={`order-card${history ? ' order-card--history' : ''}`}>
     <div className="order-head">
       <div className="order-head-text">
-        <p className="order-number">{orderNumber(order.number)}</p>
+        <button type="button" className="order-number-btn" onClick={onOpenDetail} aria-label={`View order ${orderNumber(order.number)}`}>{orderNumber(order.number)}</button>
         <p className="caption">{history ? `Updated ${formatAge(order.updatedAt)}` : order.status === 'shipped' ? `Shipped ${formatAge(order.shippedAt ?? order.updatedAt)}` : `Waiting ${formatAge(order.createdAt)}`}</p>
       </div>
       {history && <span className={`order-status order-status--${order.status}`}>{orderStatusLabel(order)}</span>}
@@ -42,7 +37,7 @@ function OrderCard({ order, products, busy, onAction, onPayment, onCancel, histo
     {order.note && <p className="order-note">{order.note}</p>}
     {!history && <ul className="order-items">
       {order.items.map(item => <li key={item.productId} className="order-item">
-        <ItemThumb product={byId.get(item.productId)} />
+        <ProductThumb product={byId.get(item.productId)} />
         <div className="order-item-info">
           <p className="order-item-title">{item.title}</p>
           <p className="caption">{item.qty} × {formatMoney(item.salePrice)}</p>
@@ -56,7 +51,7 @@ function OrderCard({ order, products, busy, onAction, onPayment, onCancel, histo
       <strong className="tabular">{formatMoney(orderTotal(order))}</strong>
     </div>
     {order.tracking && <p className="caption order-tracking">Tracking {order.tracking}</p>}
-    {order.paymentProof && <button type="button" className="payment-proof-link" onClick={onPayment}>
+    {order.paymentProof && <button type="button" className="payment-proof-link" onClick={onOpenDetail} aria-label={`View payment proof for order ${orderNumber(order.number)}`}>
       <img className="payment-thumb" src={order.paymentProof} alt="" width={48} height={48} />
       <span className="caption">Payment proof · view</span>
     </button>}
@@ -70,10 +65,12 @@ function OrderCard({ order, products, busy, onAction, onPayment, onCancel, histo
 export function ToShip({ notify }: { notify: (m: string) => void }) {
   const data = useData()
   const [busyId, setBusyId] = useState<string | null>(null)
-  const [paying, setPaying] = useState<Order | null>(null)
   const [cancelling, setCancelling] = useState<Order | null>(null)
-  const [shipping, setShipping] = useState<Order | null>(null)
-  const [tracking, setTracking] = useState('')
+  const [detailId, setDetailId] = useState<string | null>(null)
+  const [paying, setPaying] = useState<Order | null>(null)
+  const [pickedProof, setPickedProof] = useState('')
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const uploadTargetRef = useRef<Order | null>(null)
 
   if (!data) return <Loading />
   const { products, orders } = data
@@ -81,6 +78,7 @@ export function ToShip({ notify }: { notify: (m: string) => void }) {
   const inTransit = orders.filter(o => o.status === 'shipped')
   const history = orders.filter(o => o.status === 'delivered' || o.status === 'cancelled')
   const openCount = needsAction.length + inTransit.length
+  const detailOrder = detailId ? orders.find(o => o.id === detailId) ?? null : null
 
   async function run(order: Order, work: () => Promise<void>, message: string) {
     setBusyId(order.id)
@@ -88,7 +86,6 @@ export function ToShip({ notify }: { notify: (m: string) => void }) {
       await work()
       notify(message)
       setCancelling(null)
-      setShipping(null)
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Could not update order.')
     } finally {
@@ -96,22 +93,31 @@ export function ToShip({ notify }: { notify: (m: string) => void }) {
     }
   }
 
-  function openShip(order: Order) {
-    setShipping(order)
-    setTracking(order.tracking ?? '')
+  function triggerUpload(order: Order) {
+    setDetailId(null)
+    setPaying(null)
+    uploadTargetRef.current = order
+    fileInputRef.current?.click()
+  }
+
+  async function onProofPicked(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    const target = uploadTargetRef.current
+    e.target.value = ''
+    if (!file || !target) return
+    try {
+      setPickedProof(await readProofImage(file))
+      setPaying(target)
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not load image.')
+    }
   }
 
   function handleAction(order: Order, action: Exclude<OrderAction, null>) {
-    if (action === 'payment') setPaying(order)
+    if (action === 'payment') triggerUpload(order)
     else if (action === 'pack') void run(order, () => markOrderPacked(order.id), `Order ${orderNumber(order.number)} packed…`)
-    else if (action === 'ship') openShip(order)
+    else if (action === 'ship') void run(order, () => markOrderShipped(order.id), `Order ${orderNumber(order.number)} shipped…`)
     else void run(order, () => markOrderDelivered(order.id), `Order ${orderNumber(order.number)} delivered…`)
-  }
-
-  async function confirmShip(e: React.FormEvent) {
-    e.preventDefault()
-    if (!shipping) return
-    await run(shipping, () => markOrderShipped(shipping.id, tracking), `Order ${orderNumber(shipping.number)} shipped…`)
   }
 
   const card = (order: Order, isHistory = false) => <OrderCard
@@ -121,12 +127,22 @@ export function ToShip({ notify }: { notify: (m: string) => void }) {
     busy={busyId === order.id}
     history={isHistory}
     onAction={action => handleAction(order, action)}
-    onPayment={() => setPaying(order)}
+    onOpenDetail={() => setDetailId(order.id)}
     onCancel={() => setCancelling(order)}
   />
 
   return <div className="orders-page">
     <div className="page-head"><h1>To ship</h1><p className="caption">{openCount} open order{openCount === 1 ? '' : 's'}</p></div>
+
+    <input
+      ref={fileInputRef}
+      className="sr-only"
+      type="file"
+      accept="image/*"
+      tabIndex={-1}
+      aria-label="Payment proof upload"
+      onChange={e => void onProofPicked(e)}
+    />
 
     <section className="orders-section">
       <div className="list-heading"><h2>Needs action · {needsAction.length}</h2></div>
@@ -143,7 +159,21 @@ export function ToShip({ notify }: { notify: (m: string) => void }) {
       <ul className="order-list">{history.map(order => card(order, true))}</ul>
     </section>}
 
-    <PaymentProofSheet order={paying} onClose={() => setPaying(null)} notify={notify} />
+    <OrderDetailSheet
+      order={detailOrder}
+      products={products}
+      onClose={() => setDetailId(null)}
+      notify={notify}
+      onUploadProof={order => triggerUpload(order)}
+    />
+
+    <PaymentProofSheet
+      order={paying}
+      proof={pickedProof}
+      onClose={() => setPaying(null)}
+      notify={notify}
+      onRetake={() => { if (paying) triggerUpload(paying) }}
+    />
 
     <ConfirmSheet open={!!cancelling} onClose={() => setCancelling(null)} title="Cancel order" confirmLabel="Yes, cancel order" onConfirm={() => cancelling && void run(cancelling, () => cancelOrder(cancelling.id), `Order ${orderNumber(cancelling.number)} cancelled…`)} loading={!!cancelling && busyId === cancelling.id}>
       {cancelling && <>
@@ -151,18 +181,5 @@ export function ToShip({ notify }: { notify: (m: string) => void }) {
         <p className="caption">All items return to stock and the sale profit is removed. This cannot be undone.</p>
       </>}
     </ConfirmSheet>
-
-    <Sheet open={!!shipping} onClose={() => setShipping(null)} title={`Ship ${shipping ? orderNumber(shipping.number) : 'order'}`}>
-      <form className="form" onSubmit={e => void confirmShip(e)}>
-        <Field label="Tracking number (optional)" htmlFor="order-tracking">
-          <input id="order-tracking" className="control" autoComplete="off" value={tracking} onChange={e => setTracking(e.target.value)} placeholder="Courier tracking no." />
-        </Field>
-        <p className="caption">Marking it shipped locks the order: no more cancel or undo.</p>
-        <div className="form-actions">
-          <Button variant="text" onClick={() => setShipping(null)}>Cancel</Button>
-          <Button type="submit" loading={!!shipping && busyId === shipping.id}>Mark shipped</Button>
-        </div>
-      </form>
-    </Sheet>
   </div>
 }

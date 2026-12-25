@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { coverImage, isValidSellQty } from '../domain/inventory'
+import { isValidSellQty } from '../domain/inventory'
 import { formatMoney } from '../domain/money'
 import { orderNumber } from '../domain/orders'
 import type { Product } from '../domain/types'
 import { checkout, type BuyerInput } from '../data/repository'
 import { Button, Field, Sheet } from './ui'
+import { ProductThumb } from './ProductThumb'
 
 const PLATFORMS = ['Shopee', 'TikTok Shop', 'Facebook', 'Instagram', 'Carousell', 'Walk-in']
 
@@ -72,12 +73,9 @@ export function CheckoutSheet({ products, onClose, notify }: {
     <form className="form" onSubmit={submit} noValidate>
       <ul className="bulk-list">
         {rows.map(({ product: p, qty }) => {
-          const thumb = coverImage(p)
           const valid = isValidSellQty(qty, p.stock)
           return <li key={p.id} className="bulk-row">
-            <div className="sell-thumb" aria-hidden="true">
-              {thumb ? <img src={thumb} alt="" width={56} height={56} /> : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><polyline points="21 16 15 10 5 19"/></svg>}
-            </div>
+            <ProductThumb product={p} />
             <div className="bulk-info">
               <p className="sell-product-title">{p.title}</p>
               <p className={`caption${valid ? '' : ' error'}`}>Stock {p.stock} · {formatMoney(p.salePrice)} each</p>

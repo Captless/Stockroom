@@ -3,6 +3,7 @@ const date = new Intl.DateTimeFormat('en-PH', { year: 'numeric', month: 'short',
 const month = new Intl.DateTimeFormat('en-PH', { year: 'numeric', month: 'long' })
 
 export const formatMoney = (centavos: number) => currency.format(centavos / 100)
+export const formatSignedMoney = (centavos: number) => `${centavos < 0 ? '-' : '+'}${formatMoney(Math.abs(centavos))}`
 export const formatDate = (ts: number) => date.format(ts)
 export const formatMonth = (ts: number) => month.format(ts)
 

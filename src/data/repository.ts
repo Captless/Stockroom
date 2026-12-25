@@ -116,7 +116,7 @@ export async function markOrderPacked(id: string) {
   await db.orders.put({ ...order, packedAt: order.packedAt ?? t, updatedAt: t })
 }
 
-export async function markOrderShipped(id: string, tracking?: string) {
+export async function markOrderShipped(id: string) {
   const order = await db.orders.get(id)
   if (!order || order.deletedAt || order.status !== 'to-ship') return
   const t = now()
@@ -125,7 +125,6 @@ export async function markOrderShipped(id: string, tracking?: string) {
     status: 'shipped',
     packedAt: order.packedAt ?? t,
     shippedAt: t,
-    tracking: clean(tracking) ?? order.tracking,
     updatedAt: t,
   })
 }

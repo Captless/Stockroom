@@ -4,13 +4,13 @@
   --surface: #fffdfa;
   --surface-soft: #fbf6f0;
   --text: #322c27;
-  --muted: #8a7f74;
+  --muted: #6f6459;
   --line: #e8ddd0;
-  --accent: #c2684f;
-  --accent-hover: #a9553f;
-  --saved: #5f8a6a;
+  --accent: #a9553f;
+  --accent-hover: #8f4330;
+  --saved: #4f7a5c;
   --danger: #b3543d;
-  --focus: #c2684f;
+  --focus: #a9553f;
   --font: "Aptos", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --fs-caption: 0.8125rem;
   --fs-body: 0.9375rem;
@@ -27,8 +27,8 @@
   --dur-slow: 220ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --space: 16px;
-  --radius: 12px;
-  --radius-lg: 18px;
+  --radius: 10px;
+  --radius-lg: 16px;
   --radius-pill: 999px;
-  --shadow: 0 6px 18px rgb(90 65 40 / 0.07);
+  --shadow: 0 1px 3px rgb(90 65 40 / 0.06), 0 10px 24px rgb(90 65 40 / 0.05);
 }
