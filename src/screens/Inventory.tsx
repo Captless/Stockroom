@@ -12,38 +12,6 @@ import { PhotoPlaceholder, ProductThumb } from '../components/ProductThumb'
 import { ProductForm } from '../components/ProductForm'
 import { Loading } from './common'
 
-type ViewMode = 'grid' | 'table'
-const VIEW_KEY = 'stockroom.inventory-view'
-const LEGACY_VIEW_KEY = 'solidtipid.inventory-view'
-const readView = (): ViewMode => {
-  try {
-    const stored = localStorage.getItem(VIEW_KEY) ?? localStorage.getItem(LEGACY_VIEW_KEY)
-    return stored === 'table' || stored === 'list' ? 'table' : 'grid'
-  } catch { return 'grid' }
-}
-
-function ProductPoster({ product, onPreview, select }: {
-  product: Product
-  onPreview: () => void
-  select?: { checked: boolean; onToggle: () => void } | null
-}) {
-  const thumb = coverImage(product)
-  const soldOut = isSold(product)
-  const inner = <>
-    {thumb
-      ? <img className="product-poster-img" src={thumb} alt="" width={320} height={240} loading="lazy" decoding="async" />
-      : <span className="product-poster-empty" aria-hidden="true"><PhotoPlaceholder /></span>}
-    {soldOut && <span className="sold-badge">SOLD</span>}
-  </>
-  if (select !== undefined) return <button type="button" className={`product-poster${select?.checked ? ' is-checked' : ''}`} onClick={select?.onToggle} disabled={!select} aria-pressed={select?.checked} aria-label={`Select ${product.title}`}>
-    {inner}
-    {select && <span className="select-mark" aria-hidden="true">{select.checked && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>}</span>}
-  </button>
-  return thumb
-    ? <button type="button" className="product-poster" onClick={onPreview} aria-label={`Preview photo of ${product.title}`}>{inner}</button>
-    : <div className="product-poster product-poster--static">{inner}</div>
-}
-
 const params = () => new URLSearchParams(location.search)
 const readFilter = (): StockFilter => params().get('status') === 'sold' ? 'sold' : 'active'
 const readPeriod = (): ProfitPeriod => {
@@ -62,7 +30,6 @@ export function Inventory({ notify }: { notify: (m: string) => void }) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<StockFilter>(readFilter)
   const [period, setPeriod] = useState<ProfitPeriod>(readPeriod)
-  const [view, setView] = useState<ViewMode>(readView)
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
   const [checkoutProducts, setCheckoutProducts] = useState<Product[] | null>(null)
@@ -91,6 +58,11 @@ export function Inventory({ notify }: { notify: (m: string) => void }) {
     setQuery(value)
   }
 
+  function exitSelect() {
+    setSelecting(false)
+    setSelected([])
+  }
+
   function changeFilter(value: StockFilter) {
     setFilter(value)
     if (value === 'sold') exitSelect()
@@ -100,11 +72,6 @@ export function Inventory({ notify }: { notify: (m: string) => void }) {
   function changePeriod(value: ProfitPeriod) {
     setPeriod(value)
     sync({ profit: value === 'all' ? '' : value })
-  }
-
-  function changeView(value: ViewMode) {
-    setView(value)
-    try { localStorage.setItem(VIEW_KEY, value) } catch { /* storage unavailable */ }
   }
 
   async function confirmUndo() {
@@ -129,11 +96,6 @@ export function Inventory({ notify }: { notify: (m: string) => void }) {
 
   function toggleSelect(id: string) {
     setSelected(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
-  }
-
-  function exitSelect() {
-    setSelecting(false)
-    setSelected([])
   }
 
   function handleSale(product: Product) {
@@ -167,6 +129,17 @@ export function Inventory({ notify }: { notify: (m: string) => void }) {
   const undoOrder = undoLast?.orderId ? orders.find(o => o.id === undoLast.orderId) : undefined
   const undoQty = undoEvents[undoEvents.length - 1]?.qty ?? 1
 
+  const totalUnits = filter === 'active'
+    ? visible.reduce((sum, p) => sum + p.stock, 0)
+    : visible.reduce((sum, p) => sum + soldQty(p), 0)
+  const boughtValue = visible.reduce((sum, p) => sum + p.costPrice * p.stock, 0)
+  const saleValue = visible.reduce((sum, p) => sum + p.salePrice * p.stock, 0)
+  const stockMargin = visible.reduce((sum, p) => sum + (p.salePrice - p.costPrice) * p.stock, 0)
+  const realizedProfit = visible.reduce(
+    (sum, p) => sum + saleEvents(p).reduce((s, e) => s + e.qty * (e.salePrice - e.costPrice), 0),
+    0,
+  )
+
   return <>
     <div className="page-head"><h1>Inventory</h1><Button onClick={() => setAdding(true)}>+ Product</Button></div>
     <div className="profit-row" aria-label="Profit tracker">
@@ -194,49 +167,10 @@ export function Inventory({ notify }: { notify: (m: string) => void }) {
           {selecting ? <>
             <Button variant="text" onClick={exitSelect}>Cancel</Button>
             <Button onClick={() => setCheckoutProducts(products.filter(p => selected.includes(p.id) && p.stock > 0))} disabled={!selected.length}>Sell selected</Button>
-          </> : <>
-            <Choice<ViewMode> label="Product view" value={view} options={[
-              { value: 'grid', label: 'Grid' },
-              { value: 'table', label: 'Table' },
-            ]} onChange={changeView} />
-            {filter === 'active' && <Button variant="text" onClick={() => setSelecting(true)}>Select</Button>}
-          </>}
+          </> : filter === 'active' && <Button variant="text" onClick={() => setSelecting(true)}>Select</Button>}
         </div>
       </div>
-      {visible.length > 0 ? (view === 'grid' ? <ul className="product-grid">
-        {visible.map(p => {
-          const soldOut = isSold(p)
-          const itemProfit = productProfit(p)
-          const soldUnits = soldOut ? 0 : soldQty(p)
-          const profitClass = `tabular ${itemProfit >= 0 ? 'positive' : 'negative'}`
-          const profitText = formatSignedMoney(itemProfit)
-          const sellButton = <Button className="btn--sell" variant={soldOut ? 'text' : 'primary'} onClick={() => handleSale(p)} disabled={busyId === p.id}>{soldOut ? 'Undo sale' : 'SOLD'}</Button>
-          const checked = selected.includes(p.id)
-          const selectProps = selecting ? (soldOut ? null : { checked, onToggle: () => toggleSelect(p.id) }) : undefined
-          const titleButton = selecting
-            ? <span className="product-name-text">{p.title}</span>
-            : <button type="button" className="product-name-btn" onClick={() => setEditing(p)} aria-label={`Edit ${p.title}`}>{p.title}</button>
-          return <li key={p.id} className={`product-card${soldOut ? ' product-card--sold' : ''}${checked ? ' is-selected' : ''}${selecting ? ' is-selecting' : ''}`}>
-            <ProductPoster product={p} onPreview={() => setPreviewing(p)} select={selectProps} />
-            <div className="product-card-body">
-              <h3 className="product-name">{titleButton}</h3>
-              <p className="caption product-desc">{p.description || 'No description'}</p>
-              <div className="product-lines">
-                <div className="product-line"><span>Bought</span><strong className="tabular">{formatMoney(p.costPrice)}</strong></div>
-                <div className="product-line"><span>Sale</span><strong className="tabular">{formatMoney(p.salePrice)}</strong></div>
-                <div className="product-line"><span>Profit</span><strong className={profitClass}>{profitText}</strong></div>
-              </div>
-              <div className="product-card-foot">
-                <div className="product-badges">
-                  {soldUnits > 0 && <span className="sold-count-pill">Sold {soldUnits}</span>}
-                  <span className="stock-pill">Stock {p.stock}</span>
-                </div>
-                {!selecting && sellButton}
-              </div>
-            </div>
-          </li>
-        })}
-      </ul> : <div className="product-table-wrap" role="region" aria-label="Products table" tabIndex={0}>
+      {visible.length > 0 ? <div className="product-table-wrap" role="region" aria-label="Products table" tabIndex={0}>
         <table className="product-table">
           <thead>
             <tr>
@@ -246,7 +180,7 @@ export function Inventory({ notify }: { notify: (m: string) => void }) {
               <th scope="col" className="num col-bought">Bought</th>
               <th scope="col" className="num">Sale</th>
               <th scope="col" className="num">Profit</th>
-              <th scope="col"><span className="sr-only">Action</span></th>
+              <th scope="col" className="col-action"><span className="sr-only">Action</span></th>
             </tr>
           </thead>
           <tbody>
@@ -256,7 +190,7 @@ export function Inventory({ notify }: { notify: (m: string) => void }) {
               const soldUnits = soldOut ? 0 : soldQty(p)
               const profitClass = `tabular ${itemProfit >= 0 ? 'positive' : 'negative'}`
               const profitText = formatSignedMoney(itemProfit)
-              const sellButton = <Button className="btn--sell" variant={soldOut ? 'text' : 'primary'} onClick={() => handleSale(p)} disabled={busyId === p.id}>{soldOut ? 'Undo sale' : 'SOLD'}</Button>
+              const sellButton = <Button className="btn--sell" variant={soldOut ? 'text' : 'primary'} onClick={() => handleSale(p)} disabled={busyId === p.id}>{soldOut ? 'Undo sale' : 'Sold'}</Button>
               const checked = selected.includes(p.id)
               const thumb = coverImage(p)
               const titleCell = selecting
@@ -269,11 +203,12 @@ export function Inventory({ notify }: { notify: (m: string) => void }) {
                 <td>
                   <div className="table-item">
                     {thumb
-                      ? <button type="button" className="table-thumb" onClick={() => setPreviewing(p)} aria-label={`Preview photo of ${p.title}`}><img src={thumb} alt="" width={44} height={44} loading="lazy" decoding="async" /></button>
+                      ? <button type="button" className="table-thumb" onClick={() => setPreviewing(p)} aria-label={`Preview photo of ${p.title}`}><img src={thumb} alt="" width={40} height={40} loading="lazy" decoding="async" /></button>
                       : <span className="table-thumb" aria-hidden="true"><PhotoPlaceholder /></span>}
                     <div className="table-item-info">
                       {titleCell}
                       <p className="caption product-desc">{p.description || 'No description'}</p>
+                      {soldOut && <span className="stamp stamp--sold">Sold</span>}
                     </div>
                   </div>
                 </td>
@@ -285,8 +220,20 @@ export function Inventory({ notify }: { notify: (m: string) => void }) {
               </tr>
             })}
           </tbody>
+          <tfoot>
+            <tr>
+              <td colSpan={selecting ? 2 : 1}>Total · {visible.length} item{visible.length === 1 ? '' : 's'}</td>
+              <td className="num tabular">{totalUnits}</td>
+              <td className="num col-bought tabular">{filter === 'active' ? formatMoney(boughtValue) : '—'}</td>
+              <td className="num tabular">{filter === 'active' ? formatMoney(saleValue) : '—'}</td>
+              <td className={`num tabular ${filter === 'active' ? (stockMargin >= 0 ? 'positive' : 'negative') : (realizedProfit >= 0 ? 'positive' : 'negative')}`}>
+                {filter === 'active' ? formatSignedMoney(stockMargin) : formatSignedMoney(realizedProfit)}
+              </td>
+              <td className="col-action" aria-hidden="true" />
+            </tr>
+          </tfoot>
         </table>
-      </div>) : <div className="inventory-empty">
+      </div> : <div className="inventory-empty">
         <p className="empty">{empty}</p>
         {hasFilters && <Button variant="text" onClick={() => { changeQuery(''); changeFilter('active') }}>Clear filters</Button>}
       </div>}

@@ -1,40 +1,36 @@
-# Stockroom design system
+# Stockroom design system — Warehouse Ledger
 
-Direction: **Quiet Precision** — a task-frequent resale tool. Restrained warm palette, hairline borders, compact density, one accent, motion only where it communicates state. No gradients, glass, blobs, or decorative shadows.
+Direction: **retro warehouse ledger for strict business use.** Printed forms, ruled tables, ink borders, stamps. Flat and clean — retro comes from type, border, and color, never from distress textures or decoration. Inventory is table-first; thumbnails are small cells, never posters.
 
-Mandatory process: load `web-design-guidelines` + `anti-slop-ui` skills before any UI work; pass their checklists before shipping.
+Mandatory process: load `web-design-guidelines` + `anti-slop-ui` skills before any UI work; pass their checklists before shipping. All styling via tokens in `src/styles/tokens.css`; no ad-hoc colors/radii/shadows in components.
 
-## Tokens (`src/styles/tokens.css`)
+## Tokens
 
-All color/type/spacing/radius/shadow/motion values live here. Components never hard-code hex, radius, or shadow values.
+- Color: `--bg` kraft `#e9e6da`, `--surface` form paper `#faf6ea`, `--surface-soft` insets, `--row-alt` zebra rows, `--text/--ink` `#22271f`, `--muted` (AA on paper), `--line` hairlines, `--green` ink-green (header bar, primary buttons, rail fill), `--accent` ochre (focus, badge, highlights only), `--saved` profit/paid, `--danger` stamp red. On-green foregrounds: `--paper`, `--paper-dim`, `--on-green-line`.
+- Type: headings `--font-serif` (Georgia) uppercase letterspaced; labels uppercase micro-type; body system sans; **all numbers/prices `--font-mono` tabular**. Money via `formatMoney`, signed profit via `formatSignedMoney`.
+- Shape: radius 3px everywhere (sheets 4px). Borders are structural: hairlines inside tables, **2px ink** on panels/tables/sheets, double rules under page heads, dashed perforation on tickets. Shadows: hard offset (`--shadow-hard`) on floating sheets only; panels flat.
+- Density: desktop table rows compact; coarse pointers get larger rows/targets. Interactive targets ≥44px on coarse pointers.
 
-- Color: `--bg` warm paper, `--surface` cards, `--surface-soft` insets, `--text`, `--muted` (AA on `--bg`), `--line` hairlines, `--accent` rust (primary actions, active nav, rail fill), `--saved` green, `--danger`.
-- Type: Aptos/system stack; caption 0.8125rem, body 0.9375rem, strong 1rem, h2 1.0625rem, h1 1.375rem. Money always `tabular-nums`; profit signed via `formatSignedMoney`.
-- Space: 16px base (`--space`). Radius: 12px cards, 16px sheets, pill buttons/controls. Shadows: hairline-soft only; strongest shadow reserved for floating sheets.
+## Primitives
 
-## Primitives (`src/components/ui.tsx`, `ProductThumb.tsx`, `OrderRail.tsx`)
-
-- `Button` primary/text/danger, min-height 44px. One primary action per card/screen region.
-- `Choice` segmented control (tabs, view switch, profit period) with `aria-pressed`.
-- `Sheet`/`ConfirmSheet`: bottom sheet on mobile, centered dialog ≥720px, Escape closes, focus on open.
-- `Field`/`Input`/`Select`: labeled, described errors, 44px controls.
-- `ProductThumb` + `PhotoPlaceholder`: the only product-thumbnail rendering. Used by grid, table, checkout, order cards, ticket, undo confirm.
-- `OrderRail`: Payment → Packed → Shipped → Delivered. CSS fill transition + pop checkmarks + pulse on current step; disabled under `prefers-reduced-motion`. No 3D/animation libraries for this.
+- `Button`: square, uppercase letterspaced; primary = ink-green fill, paper text, hard-shadow press. One primary action per card/region.
+- `Choice`: block tabs — bordered segments, active = ink-green block with paper text (nav) or ink fill (filters).
+- `Sheet`/`ConfirmSheet`: printed-form card, 2px ink border, caps header, hard shadow; bottom sheet on mobile, centered ≥720px, Escape closes.
+- `Field`/`Input`: uppercase labels, square controls with ink borders on focus.
+- `ProductThumb`/`PhotoPlaceholder`: the only thumbnail rendering — 40px bordered cells everywhere (table, checkout, order cards, ticket).
+- `OrderRail`: Payment → Packed → Shipped → Delivered as numbered squares on a ruled line; fill animates (CSS), current step pulses; reduced-motion honored. No 3D/animation libraries.
+- Stamps (`.order-status`, `.stamp`): rotated outlined uppercase marks — SOLD (red), PAID/Delivered (green), Unpaid/Shipped (ochre), Cancelled (red).
 
 ## Patterns
 
-- **App shell**: brand left, pill nav (Inventory / To ship + open-count badge / Settings), bottom nav bar <720px with three equal segments.
-- **Inventory**: page head, profit row, filter surface (search + `In stock | Sold` segmented + counts), then Grid (cards) or Table (compact semantic table, sticky header, right-aligned money, scrollable region at 360px, Bought column hidden <640px). View preference persisted (`stockroom.inventory-view`, legacy `list` → `table`).
-- **To ship**: sections `Needs action`, `In transit`, `History`. Each open card: number (opens ticket), buyer line, items, rail, totals, payment-proof thumbnail when paid, exactly one primary next action (`Add payment proof` → `Pack order` → `Ship order` → `Mark delivered`) plus quiet `Cancel order` before shipping.
-- **Order ticket** (`OrderDetailSheet`): read-only review of buyer/contact/note, item snapshot, rail + timestamps, payment (proof image, paid date, send-to-buyer QR/bank + Copy), fulfillment (tracking if present).
-- **Payment proof**: primary button opens the OS file picker directly (`accept="image/*"`, no `capture`); picked image goes through a preview + `Confirm payment` sheet. Proof stored JPEG-compressed on the order; included in backup v5.
-- **Empty states**: dashed-border `.empty` block with one plain sentence; loading is a polite `Loading…` caption.
-- **Toasts**: single bottom pill, `aria-live=polite`, messages end with `…`.
-
-## Copy conventions
-
-Sentence case button verbs ("Pack order", "Ship order", "Mark delivered"). Money via `formatMoney` (PHP), signed profit via `formatSignedMoney`. Dates via `formatDate`. Relative ages via `formatAge` ("Waiting 2h", "Shipped just now").
+- **App shell**: full-width ink-green header bar (serif brand, block-tab nav with ochre count badge); <720px the nav becomes a square tab bar fixed at the bottom with a top ink rule.
+- **Inventory**: table-only. Bordered toolbar form (search, `In stock | Sold` tabs, mono counts) over a ruled ledger table: checkbox (select mode) · 40px thumb+title · stock · bought · sale · profit · action; sticky ink-green header row, zebra rows, totals footer (`TOTAL · n items`, units, stock valuations or realized profit). Table region scrolls internally at 360px; action column stays visible.
+- **To ship**: order tickets with dashed perforation, stamp status, squared rail, one primary next action (`Add payment proof` → `Pack order` → `Ship order` → `Mark delivered`) + quiet `Cancel order` before shipping. Sections: Needs action / In transit / History.
+- **Order ticket**: receipt-style ruled rows — buyer/contact/note, items, payment (proof image, paid date), send-to-buyer QR/bank + Copy, fulfillment stamps/dates.
+- **Payment proof**: primary button opens the OS file picker directly (`accept="image/*"`, no `capture`); preview → `Confirm payment`. Stored JPEG-compressed on the order; included in backup v5.
+- **Settings/checkout/product form**: ruled form lists and fields, caps section headers, square steppers/photo cells.
+- **Toasts**: square ink bar, paper text, `aria-live=polite`, messages end with `…`. Empty states: bordered paper block, one plain sentence.
 
 ## Accessibility checklist (web-design-guidelines)
 
-Semantic landmarks/headings/list/table markup; every input labeled; icon buttons have `aria-label`; `:focus-visible` rings everywhere; 44px touch targets; AA contrast for text on its background; `aria-live` for profit/toast/status; dialogs trap Escape and return focus sensibly; no horizontal page scroll at 360px (table regions scroll internally); `prefers-reduced-motion` honored.
+Semantic landmarks/headings/table markup with scoped headers; every input labeled; icon buttons named; `:focus-visible` ochre rings; ≥44px targets on coarse pointers; AA contrast for text (muted, ochre restricted to large/non-text); `aria-live` profit/toast; Escape + focus handling on sheets; no page-level horizontal scroll at 360px (tables scroll inside their region); `prefers-reduced-motion` honored.

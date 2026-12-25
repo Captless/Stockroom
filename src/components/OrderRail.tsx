@@ -9,8 +9,8 @@ export function OrderRail({ order }: { order: Order }) {
   const progress = orderProgress(order)
   return <div className="order-rail" role="img" aria-label={`Order progress: ${steps.map(step => `${step.label} ${step.done ? 'done' : 'pending'}`).join(', ')}`} style={{ '--rail-progress': `${progress}%` } as CSSProperties}>
     <span className="order-rail-track" aria-hidden="true"><span className="order-rail-fill" /></span>
-    {steps.map(step => <span key={step.key} className={`order-rail-step${step.done ? ' is-done' : ''}${step.current ? ' is-current' : ''}`}>
-      <span className="rail-dot">{step.done ? <Check /> : null}</span>
+    {steps.map((step, i) => <span key={step.key} className={`order-rail-step${step.done ? ' is-done' : ''}${step.current ? ' is-current' : ''}`}>
+      <span className="rail-dot">{step.done ? <Check /> : i + 1}</span>
       <span className="rail-label">{step.label}</span>
     </span>)}
   </div>

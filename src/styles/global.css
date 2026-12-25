@@ -71,3 +71,19 @@ button { cursor: pointer; touch-action: manipulation; border: 0; background: non
   .surface { padding: 12px; gap: 4px; }
   .product-card-body { padding: 8px; }
 }
+
+/* === Warehouse Ledger shell === */
+h1 { font-family: var(--font-serif); text-transform: uppercase; letter-spacing: 0.04em; }
+.app-bar { background: var(--green); color: var(--paper); border: 2px solid var(--ink); border-radius: var(--radius); padding: 10px 12px; box-shadow: var(--shadow); }
+.app-brand { font-family: var(--font-serif); text-transform: uppercase; letter-spacing: 0.08em; color: var(--paper); }
+.nav { border: 1.5px solid var(--on-green-line); border-radius: var(--radius); background: transparent; }
+.nav a, .nav button { color: var(--paper-dim); border-radius: 2px; text-transform: uppercase; letter-spacing: 0.05em; font-size: var(--fs-caption); }
+.nav a[aria-current="page"] { background: var(--paper); color: var(--green); box-shadow: none; }
+@media (pointer: fine) { .nav a:hover { color: var(--paper); } .nav a[aria-current="page"]:hover { color: var(--green); } }
+.page-head { border-bottom: 3px double var(--ink); padding-bottom: 10px; }
+@media (max-width: 719px) {
+  .nav { background: var(--green); border: 2px solid var(--ink); border-top: 3px double var(--ink); border-radius: 0; box-shadow: none; }
+  .nav a { border-radius: var(--radius); }
+  .nav a[aria-current="page"] { background: var(--paper); color: var(--green); }
+}
+.skip-link { border-radius: var(--radius); }

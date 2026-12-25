@@ -103,36 +103,13 @@ textarea.control { min-height: 92px; resize: vertical; }
 @media (pointer: fine) { .preview-nav:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); } }
 
 .inventory-meta { padding-left: 2px; }
-.product-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: max-content; gap: 12px; align-content: start; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 @media (min-width: 720px) { .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
 @media (min-width: 1100px) { .product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.product-grid::-webkit-scrollbar { width: 6px; }
-.product-grid::-webkit-scrollbar-track { background: transparent; }
-.product-grid::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
-.product-card { display: flex; flex-direction: column; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
-.product-poster { display: block; flex: 0 0 auto; position: relative; width: 100%; aspect-ratio: 4 / 3; padding: 0; overflow: hidden; background: var(--surface-soft); border-bottom: 1px solid var(--line); line-height: 0; }
-.product-poster-img, .product-poster-empty { display: block; width: 100%; height: 100%; object-fit: cover; }
-.product-poster-empty { display: grid; place-items: center; color: var(--muted); }
-.product-poster-empty svg { width: 40px; height: 40px; }
-.product-card--sold .product-poster-img, .product-card--sold .product-poster-empty { opacity: 0.5; filter: grayscale(0.55); }
-.sold-badge { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-14deg); background: var(--danger); color: #fff; border: 2px solid rgb(255 255 255 / 0.9); font-size: 0.875rem; font-weight: var(--fw-bold); letter-spacing: 0.1em; padding: 5px 12px; border-radius: 5px; box-shadow: 0 3px 12px rgb(50 35 25 / 0.3); line-height: 1; white-space: nowrap; }
-.product-card-body { display: flex; flex-direction: column; gap: 4px; flex: 1 1 auto; padding: 10px; min-width: 0; text-align: left; }
 .product-name { font-size: var(--fs-body); min-width: 0; }
 .product-name-btn { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-align: left; padding: 0; width: 100%; font-weight: var(--fw-medium); line-height: 1.3; }
 .product-name-btn:hover { color: var(--accent); }
-.product-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.35; }
-.product-lines { display: grid; gap: 4px; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
-.product-line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: var(--fs-caption); color: var(--muted); }
-.product-line strong { color: var(--text); font-weight: var(--fw-medium); }
-.product-card-foot { display: grid; gap: 8px; justify-items: center; margin-top: auto; padding-top: 10px; }
-.product-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.product-badges--start { justify-content: flex-start; margin-top: 2px; }
 
 .list-heading-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
-.select-mark { position: absolute; left: 8px; top: 8px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; border: 2px solid #fff; background: rgb(50 35 25 / 0.35); color: #fff; }
-.select-mark svg { width: 16px; height: 16px; }
-.product-poster.is-checked .select-mark { background: var(--accent); }
-.product-card.is-selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--shadow); }
 .product-name-btn:disabled { color: var(--muted); cursor: not-allowed; }
 .bulk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 50dvh; overflow-y: auto; }
 .bulk-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px; background: var(--surface-soft); border-radius: 10px; }
@@ -168,7 +145,8 @@ textarea.control { min-height: 92px; resize: vertical; }
 @media (max-width: 639px) {
   .product-table .col-bought { display: none; }
   .product-table td, .product-table thead th { padding: 8px; }
-  .table-item { min-width: 150px; }
+  .table-item { min-width: 128px; }
+  .table-thumb { width: 36px; height: 36px; }
   .product-table .col-action { position: sticky; right: 0; background: var(--surface); box-shadow: -6px 0 8px -6px rgb(90 65 40 / 0.18); }
   .product-table thead th.col-action { background: var(--surface-soft); }
 }
@@ -267,3 +245,74 @@ textarea.control { min-height: 92px; resize: vertical; }
 @keyframes sheet-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes sheet-in-desktop { from { opacity: 0; transform: translate(-50%, calc(-50% + 10px)); } to { opacity: 1; transform: translate(-50%, -50%); } }
 @keyframes toast-in { from { opacity: 0; transform: translateX(-50%) translateY(6px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+
+/* === Warehouse Ledger theme overrides === */
+.btn { border-radius: var(--radius); text-transform: uppercase; letter-spacing: 0.06em; font-size: var(--fs-caption); border: 2px solid var(--ink); }
+.btn--primary { background: var(--green); color: var(--paper); box-shadow: var(--shadow); }
+.btn--primary:hover:not(:disabled) { background: var(--green-hover); }
+.btn--primary:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 rgb(34 39 31 / 0.9); }
+.btn--text { border-color: transparent; }
+.btn--text:hover { color: var(--green); }
+.btn--danger { border-color: transparent; }
+.choice { border-radius: var(--radius); border: 2px solid var(--ink); background: var(--surface); padding: 3px; }
+.choice button { border-radius: 2px; text-transform: uppercase; letter-spacing: 0.05em; font-size: var(--fs-caption); }
+.choice button.is-active { background: var(--green); color: var(--paper); box-shadow: none; }
+.control { border-radius: var(--radius); border-width: 1px; border-color: var(--line); }
+.control:focus { border-color: var(--ink); box-shadow: 3px 3px 0 rgb(34 39 31 / 0.25); }
+.field label { text-transform: uppercase; letter-spacing: 0.08em; font-weight: var(--fw-medium); }
+.surface { border: 2px solid var(--ink); border-radius: var(--radius); box-shadow: none; }
+.surface--filters { border-bottom: 3px double var(--ink); }
+.list { border: 2px solid var(--ink); border-radius: var(--radius); box-shadow: none; }
+.list-heading h2 { font-family: var(--font-serif); text-transform: uppercase; letter-spacing: 0.05em; font-size: var(--fs-strong); }
+.sheet { border: 2px solid var(--ink); border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-hard); }
+@media (pointer: fine) { .sheet { border-bottom: 2px solid var(--ink); border-radius: var(--radius-lg); } }
+.sheet-head h2 { font-family: var(--font-serif); text-transform: uppercase; letter-spacing: 0.04em; }
+.toast { border-radius: var(--radius); border: 2px solid var(--ink); box-shadow: var(--shadow-hard); }
+.sell-product, .checkout-buyer, .photo-strip, .payment-proof-link { border: 1px solid var(--line); border-radius: var(--radius); }
+.sell-thumb, .table-thumb, .payment-thumb { border-radius: var(--radius); border: 1.5px solid var(--ink); }
+.product-name-btn { font-weight: var(--fw-medium); text-align: left; padding: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 100%; }
+.product-name-btn:hover { color: var(--green); text-decoration: underline; text-underline-offset: 2px; }
+.product-name-text { font-weight: var(--fw-medium); }
+.table-item .product-desc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stock-pill, .sold-count-pill { border-radius: 2px; border: 1.5px solid var(--ink); text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.6875rem; }
+.stock-pill { background: var(--surface); color: var(--text); }
+.sold-count-pill { background: var(--surface-soft); border-color: var(--line); color: var(--muted); }
+.product-table-wrap { border: 2px solid var(--ink); border-radius: var(--radius); box-shadow: none; }
+.product-table thead th { background: var(--green); color: var(--paper); text-transform: uppercase; letter-spacing: 0.07em; font-size: 0.6875rem; border-bottom: 2px solid var(--ink); }
+.product-table td { border-bottom: 1px solid var(--line); }
+.product-table tbody tr:nth-child(even) td { background: var(--row-alt); }
+.product-table tbody tr.is-sold td { background: var(--surface-soft); }
+.product-table td.num { font-family: var(--font-mono); font-size: 0.875rem; }
+.product-table tfoot td { border-top: 3px double var(--ink); border-bottom: 0; font-weight: var(--fw-bold); background: var(--surface-soft); text-transform: uppercase; letter-spacing: 0.04em; font-size: var(--fs-caption); }
+.product-table tfoot td.num { text-transform: none; letter-spacing: 0; }
+.product-table .col-action { position: sticky; right: 0; background: var(--surface); box-shadow: -6px 0 8px -6px rgb(34 39 31 / 0.25); }
+.product-table thead th.col-action { background: var(--green); box-shadow: none; }
+.product-table tfoot td.col-action { background: var(--surface-soft); box-shadow: none; }
+@media (pointer: fine) { .product-table tbody tr:hover td { background: var(--surface-soft); } .product-table tbody tr:hover td.col-action { background: var(--surface-soft); } }
+.stamp { display: inline-block; align-self: flex-start; padding: 1px 6px; border: 2px solid var(--danger); border-radius: 2px; color: var(--danger); font-family: var(--font-mono); font-size: 0.625rem; font-weight: var(--fw-bold); letter-spacing: 0.1em; text-transform: uppercase; transform: rotate(-3deg); }
+.order-card { border: 2px solid var(--ink); border-radius: var(--radius); box-shadow: none; }
+.order-number { font-family: var(--font-mono); }
+.order-number-btn { font-family: var(--font-mono); }
+.order-number-btn:hover { color: var(--green); }
+.order-status { border-radius: 2px; border: 2px solid var(--ink); background: var(--surface); color: var(--ink); font-family: var(--font-mono); font-size: 0.625rem; font-weight: var(--fw-bold); letter-spacing: 0.08em; text-transform: uppercase; transform: rotate(-3deg); padding: 2px 7px; }
+.order-status--shipped { border-color: var(--accent); color: var(--accent-hover); background: var(--surface); }
+.order-status--delivered { border-color: var(--saved); color: var(--saved); background: var(--surface); }
+.order-status--cancelled { border-color: var(--danger); color: var(--danger); background: var(--surface); }
+.order-status--unpaid { border-color: var(--accent); color: var(--accent-hover); background: var(--surface); }
+.order-note { border-radius: var(--radius); border: 1px dashed var(--line); }
+.order-summary { border-top: 1px dashed var(--ink); }
+.order-rail-fill { background: var(--green); }
+.rail-dot { border-radius: var(--radius); border-width: 2px; font-family: var(--font-mono); }
+.order-rail-step.is-done .rail-dot { background: var(--green); border-color: var(--green); animation: rail-pop 320ms var(--ease-out); }
+.order-rail-step.is-current .rail-dot { border-color: var(--ink); color: var(--ink); }
+.rail-label { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.625rem; }
+.payment-qr, .payment-proof-img { border: 2px solid var(--ink); border-radius: var(--radius); }
+.payment-proof-link { border-radius: var(--radius); }
+.detail-row { border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.detail-section h3, .settings-block h3 { font-family: var(--font-serif); text-transform: uppercase; letter-spacing: 0.05em; }
+.stepper-btn { border-radius: var(--radius); border-width: 2px; }
+.photo-thumb img { border-width: 1.5px; border-color: var(--ink); border-radius: var(--radius); }
+.photo-strip { border-radius: var(--radius); }
+.preview-frame { border: 2px solid var(--ink); border-radius: var(--radius); }
+.nav-badge { border-radius: 2px; background: var(--accent); color: var(--ink); border: 1.5px solid var(--ink); }
+@keyframes rail-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(23 53 43 / 0.3); } 50% { box-shadow: 0 0 0 5px rgb(23 53 43 / 0); } }
