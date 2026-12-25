@@ -8,7 +8,7 @@ import type { Product } from '../domain/types'
 import { Button, Choice, ConfirmSheet } from '../components/ui'
 import { CheckoutSheet } from '../components/CheckoutSheet'
 import { ImagePreview } from '../components/ImagePreview'
-import { PhotoPlaceholder, ProductThumb } from '../components/ProductThumb'
+import { PhotoPlaceholder, ProductThumb, SoldSeal } from '../components/ProductThumb'
 import { ProductForm } from '../components/ProductForm'
 import { Loading } from './common'
 
@@ -202,13 +202,15 @@ export function Inventory({ notify }: { notify: (m: string) => void }) {
                 </td>}
                 <td>
                   <div className="table-item">
-                    {thumb
-                      ? <button type="button" className="table-thumb" onClick={() => setPreviewing(p)} aria-label={`Preview photo of ${p.title}`}><img src={thumb} alt="" width={40} height={40} loading="lazy" decoding="async" /></button>
-                      : <span className="table-thumb" aria-hidden="true"><PhotoPlaceholder /></span>}
+                    <span className="table-thumb-wrap">
+                      {thumb
+                        ? <button type="button" className="table-thumb" onClick={() => setPreviewing(p)} aria-label={`Preview photo of ${p.title}`}><img src={thumb} alt="" width={40} height={40} loading="lazy" decoding="async" /></button>
+                        : <span className="table-thumb" aria-hidden="true"><PhotoPlaceholder /></span>}
+                      {soldOut && <SoldSeal />}
+                    </span>
                     <div className="table-item-info">
                       {titleCell}
                       <p className="caption product-desc">{p.description || 'No description'}</p>
-                      {soldOut && <span className="stamp stamp--sold">Sold</span>}
                     </div>
                   </div>
                 </td>
