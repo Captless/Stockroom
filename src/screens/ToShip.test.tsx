@@ -116,4 +116,16 @@ describe('ToShip', () => {
     await act(async () => { fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'zzz' } }) })
     expect(screen.getByText('No matching orders.')).toBeTruthy()
   })
+
+  it('opens the ticket for the focused order from the inventory order chip', async () => {
+    state.orders = [order()]
+    render(<ToShip notify={() => {}} onOpenOrder={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} focusOrderId="o1" />)
+    expect(screen.getByRole('button', { name: 'Hide details for order #0001' })).toBeTruthy()
+  })
+
+  it('switches to the focused order tab', async () => {
+    state.orders = [order({ status: 'delivered', deliveredAt: 9 })]
+    render(<ToShip notify={() => {}} onOpenOrder={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} focusOrderId="o1" />)
+    expect(screen.getByText(/All delivered orders/)).toBeTruthy()
+  })
 })

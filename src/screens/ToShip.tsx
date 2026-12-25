@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useData } from '../data/useData'
 import { markOrderDelivered, markOrderPacked, markOrderShipped } from '../data/repository'
 import { formatDate, formatMoney } from '../domain/money'
 import { actionAriaLabel, actionLabel, dueStamp, formatAge, isPaymentDone, nextOrderAction, orderNumber, orderStatusLabel, orderTotal, orderUnits, paymentDueAt, type OrderAction } from '../domain/orders'
-import type { Order, Product } from '../domain/types'
+import type { Order, OrderStatus, Product } from '../domain/types'
 import { Button } from '../components/ui'
 import { ProductThumb } from '../components/ProductThumb'
 import { withFeedback } from '../lib/feedback'
@@ -27,6 +27,14 @@ function stampText(order: Order): string | null {
   const due = dueStamp(order)
   if (due) return due
   return order.packedAt ? 'Packed' : 'Paid'
+}
+
+function tabForOrderStatus(status: OrderStatus): OrderTab {
+  if (status === 'shipped') return 'transit'
+  if (status === 'delivered') return 'delivered'
+  if (status === 'cancelled') return 'cancelled'
+  if (status === 'returned' || status === 'lost') return 'returns'
+  return 'needs'
 }
 
 function matchesQuery(order: Order, query: string): boolean {
@@ -129,17 +137,28 @@ function OrderRow({ order, products, busy, expanded, onAction, onOpenDetail, onR
   </li>
 }
 
-export function ToShip({ notify, onOpenOrder, onUploadProof, onResolveOrder }: {
+export function ToShip({ notify, onOpenOrder, onUploadProof, onResolveOrder, focusOrderId = null }: {
   notify: (m: string) => void
   onOpenOrder: (id: string) => void
   onUploadProof: (order: Order) => void
   onResolveOrder: (order: Order) => void
+  focusOrderId?: string | null
 }) {
   const data = useData()
   const [tab, setTab] = useState<OrderTab>('needs')
   const [query, setQuery] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
   const [expandedId, setExpandedId] = useState<string | null>(null)
+  const consumedFocus = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!focusOrderId || !data || consumedFocus.current === focusOrderId) return
+    consumedFocus.current = focusOrderId
+    const order = data.orders.find(o => o.id === focusOrderId)
+    if (!order) return
+    setExpandedId(order.id)
+    setTab(tabForOrderStatus(order.status))
+  }, [focusOrderId, data])
 
   if (!data) return <Loading />
   const { products, orders } = data

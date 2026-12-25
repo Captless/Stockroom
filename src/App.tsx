@@ -34,6 +34,7 @@ export default function App() {
   const [syncing, setSyncing] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [detailId, setDetailId] = useState<string | null>(null)
+  const [focusOrderId, setFocusOrderId] = useState<string | null>(null)
   const [issueId, setIssueId] = useState<string | null>(null)
   const [paying, setPaying] = useState<Order | null>(null)
   const [pickedProof, setPickedProof] = useState('')
@@ -88,6 +89,12 @@ export default function App() {
 
   const detailOrder = data && detailId ? data.orders.find(o => o.id === detailId) ?? null : null
   const issueOrder = data && issueId ? data.orders.find(o => o.id === issueId) ?? null : null
+
+  function openOrderFromInventory(id: string) {
+    setDetailId(null)
+    setFocusOrderId(id)
+    if (readTab() !== 'to-ship') location.hash = '#to-ship'
+  }
 
   function triggerUpload(order: Order) {
     setDetailId(null)
@@ -149,8 +156,8 @@ export default function App() {
           <span className="sync-status" aria-live="polite">{syncing ? 'syncing…' : data?.sync ? (data.sync.lastSyncAt ? 'synced' : 'not synced') : 'sync off'}</span>
         </div>}
       </header>
-      {tab === 'inventory' && <Inventory notify={notify} onOpenOrder={id => setDetailId(id)} />}
-      {tab === 'to-ship' && <ToShip notify={notify} onOpenOrder={id => setDetailId(id)} onUploadProof={triggerUpload} onResolveOrder={order => setIssueId(order.id)} />}
+      {tab === 'inventory' && <Inventory notify={notify} onOpenOrder={openOrderFromInventory} />}
+      {tab === 'to-ship' && <ToShip notify={notify} onOpenOrder={id => setDetailId(id)} onUploadProof={triggerUpload} onResolveOrder={order => setIssueId(order.id)} focusOrderId={focusOrderId} />}
       {tab === 'settings' && <Settings notify={notify} onSync={() => openPanel('sync')} onBackup={() => openPanel('backup')} onClear={() => openPanel('clear')} />}
     </main>
     <input
