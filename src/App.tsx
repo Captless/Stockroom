@@ -3,6 +3,11 @@ import { clearAllData, exportData, importData } from './data/repository'
 import { useData } from './data/useData'
 import { Button, Choice, Refresh, Sheet, Toast } from './components/ui'
 import { SyncSheet } from './components/SyncSheet'
+import { OrderDetailSheet } from './components/OrderDetailSheet'
+import { OrderIssueSheet } from './components/OrderIssueSheet'
+import { PaymentProofSheet } from './components/PaymentProofSheet'
+import { readProofImage } from './domain/photo'
+import type { Order } from './domain/types'
 import { Inventory } from './screens/Inventory'
 import { Settings } from './screens/Settings'
 import { ToShip } from './screens/ToShip'
@@ -28,6 +33,12 @@ export default function App() {
   const [error, setError] = useState('')
   const [syncing, setSyncing] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [detailId, setDetailId] = useState<string | null>(null)
+  const [issueId, setIssueId] = useState<string | null>(null)
+  const [paying, setPaying] = useState<Order | null>(null)
+  const [pickedProof, setPickedProof] = useState('')
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const uploadTargetRef = useRef<Order | null>(null)
   const data = useData()
   const openOrders = data ? data.orders.filter(isOpenOrder).length : 0
   const tabs: { value: Tab; label: string; badge?: number }[] = [
@@ -75,6 +86,30 @@ export default function App() {
   const notify = useCallback((m: string) => { setToast(m); if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => setToast(null), 3500) }, [])
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
 
+  const detailOrder = data && detailId ? data.orders.find(o => o.id === detailId) ?? null : null
+  const issueOrder = data && issueId ? data.orders.find(o => o.id === issueId) ?? null : null
+
+  function triggerUpload(order: Order) {
+    setDetailId(null)
+    setIssueId(null)
+    setPaying(null)
+    uploadTargetRef.current = order
+    fileInputRef.current?.click()
+  }
+
+  async function onProofPicked(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    const target = uploadTargetRef.current
+    e.target.value = ''
+    if (!file || !target) return
+    try {
+      setPickedProof(await readProofImage(file))
+      setPaying(target)
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not load image.')
+    }
+  }
+
   function closeAll() { setPanel(null); setError(''); setConfirmClear(false); setPendingFile(null); setConfirmReplace(false) }
   function openPanel(next: Exclude<Panel, null>) { setError(''); setConfirmClear(false); setPendingFile(null); setConfirmReplace(false); setPanel(next) }
 
@@ -114,10 +149,40 @@ export default function App() {
           <span className="sync-status" aria-live="polite">{syncing ? 'syncing…' : data?.sync ? (data.sync.lastSyncAt ? 'synced' : 'not synced') : 'sync off'}</span>
         </div>}
       </header>
-      {tab === 'inventory' && <Inventory notify={notify} />}
-      {tab === 'to-ship' && <ToShip notify={notify} />}
+      {tab === 'inventory' && <Inventory notify={notify} onOpenOrder={id => setDetailId(id)} />}
+      {tab === 'to-ship' && <ToShip notify={notify} onOpenOrder={id => setDetailId(id)} onUploadProof={triggerUpload} onResolveOrder={order => setIssueId(order.id)} />}
       {tab === 'settings' && <Settings notify={notify} onSync={() => openPanel('sync')} onBackup={() => openPanel('backup')} onClear={() => openPanel('clear')} />}
     </main>
+    <input
+      ref={fileInputRef}
+      className="sr-only"
+      type="file"
+      accept="image/*"
+      tabIndex={-1}
+      aria-label="Payment proof upload"
+      onChange={e => void onProofPicked(e)}
+    />
+    <OrderDetailSheet
+      order={detailOrder}
+      products={data?.products ?? []}
+      onClose={() => setDetailId(null)}
+      notify={notify}
+      onUploadProof={triggerUpload}
+      onResolve={order => { setDetailId(null); setIssueId(order.id) }}
+    />
+    <PaymentProofSheet
+      order={paying}
+      proof={pickedProof}
+      onClose={() => setPaying(null)}
+      notify={notify}
+      onRetake={() => { if (paying) triggerUpload(paying) }}
+    />
+    <OrderIssueSheet
+      order={issueOrder}
+      products={data?.products ?? []}
+      onClose={() => setIssueId(null)}
+      notify={notify}
+    />
     <Toast message={toast} />
     {SYNC_ENABLED && <SyncSheet open={panel === 'sync'} onClose={closeAll} notify={notify} syncing={syncing} />}
     <Sheet open={panel === 'backup'} onClose={closeAll} title="Backup & restore">

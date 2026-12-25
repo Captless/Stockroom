@@ -105,6 +105,33 @@ export function applyUndoSale(p: Product, at = Date.now()): Product {
   }
 }
 
+// Reverses up to reverseQty of an order's sale events and restocks restockQty units.
+// Used by returns/losses; cancelled orders use applyOrderCancel (full reversal).
+export function applySettlement(p: Product, orderId: string, reverseQty: number, restockQty: number, at = Date.now()): Product {
+  let remaining = Math.max(0, reverseQty)
+  const events: SaleEvent[] = []
+  for (const e of saleEvents(p)) {
+    if (e.orderId === orderId && remaining > 0) {
+      const take = Math.min(e.qty, remaining)
+      remaining -= take
+      if (e.qty - take > 0) events.push({ ...e, qty: e.qty - take })
+    } else {
+      events.push(e)
+    }
+  }
+  const stock = p.stock + Math.max(0, restockQty)
+  const last = events[events.length - 1]
+  return {
+    ...p,
+    stock,
+    soldAt: stock === 0 ? (last?.soldAt ?? at) : undefined,
+    lastSaleQty: last?.qty,
+    lastSaleAt: last?.soldAt,
+    sales: events.length ? events : undefined,
+    updatedAt: at,
+  }
+}
+
 export function periodStart(period: ProfitPeriod, now: number): number {
   if (period === 'all') return -Infinity
   const d = new Date(now)

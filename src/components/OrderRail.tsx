@@ -7,7 +7,7 @@ const Check = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 export function OrderRail({ order }: { order: Order }) {
   const steps = orderSteps(order)
   const progress = orderProgress(order)
-  return <div className="order-rail" role="img" aria-label={`Order progress: ${steps.map(step => `${step.label} ${step.done ? 'done' : 'pending'}`).join(', ')}`} style={{ '--rail-progress': `${progress}%` } as CSSProperties}>
+  return <div className={`order-rail${order.status === 'cancelled' ? ' is-cancelled' : ''}`} role="img" aria-label={`Order progress: ${steps.map(step => `${step.label} ${step.done ? 'done' : 'pending'}`).join(', ')}`} style={{ '--rail-progress': `${progress}%` } as CSSProperties}>
     <span className="order-rail-track" aria-hidden="true"><span className="order-rail-fill" /></span>
     {steps.map((step, i) => <span key={step.key} className={`order-rail-step${step.done ? ' is-done' : ''}${step.current ? ' is-current' : ''}`}>
       <span className="rail-dot">{step.done ? <Check /> : i + 1}</span>

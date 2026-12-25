@@ -319,4 +319,25 @@ textarea.control { min-height: 92px; resize: vertical; }
 .photo-strip { border-radius: var(--radius); }
 .preview-frame { border: 2px solid var(--ink); border-radius: var(--radius); }
 .nav-badge { border-radius: 2px; background: var(--accent); color: var(--ink); border: 1.5px solid var(--ink); }
+
+/* Focus: strengthen the existing border — never add a second outline/shadow ring. */
+.control:focus { border-width: 2px; border-color: var(--ink); box-shadow: none; }
+.order-rail.is-cancelled { opacity: 0.55; }
+.order-status--overdue { border-color: var(--danger); color: var(--danger); background: var(--surface); }
+.order-status--returned { border-color: var(--saved); color: var(--saved); background: var(--surface); }
+.order-status--lost { border-color: var(--danger); color: var(--danger); border-style: dashed; background: var(--surface); }
+.order-chip { padding: 0 2px; font: inherit; font-size: inherit; color: var(--green); font-weight: var(--fw-medium); text-decoration: underline; text-underline-offset: 2px; }
+.order-chip:hover { color: var(--accent-hover); }
+.reason-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.reason-chip { min-height: 36px; padding: 6px 10px; border: 1.5px solid var(--ink); border-radius: var(--radius); background: var(--surface); font-size: var(--fs-caption); font-weight: var(--fw-medium); }
+.reason-chip[aria-pressed="true"] { background: var(--green); color: var(--paper); }
+.issue-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+.issue-qty { display: grid; gap: 6px; justify-items: end; }
+.issue-select { width: auto; min-width: 118px; }
+.issue-check { display: flex; align-items: center; gap: 10px; font-weight: var(--fw-medium); min-height: 44px; cursor: pointer; }
+.issue-check input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--green); margin: 0; }
+.issue-proof-img { max-height: 180px; }
+@media (max-width: 559px) { .issue-row { grid-template-columns: auto minmax(0, 1fr); } .issue-row .issue-select, .issue-row .issue-qty { grid-column: 1 / -1; justify-self: end; } }
 @keyframes rail-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(23 53 43 / 0.3); } 50% { box-shadow: 0 0 0 5px rgb(23 53 43 / 0); } }
+
+input.control:focus, textarea.control:focus, select.control:focus { border: 2px solid var(--ink); box-shadow: none; }

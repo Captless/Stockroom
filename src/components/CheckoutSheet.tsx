@@ -93,18 +93,18 @@ export function CheckoutSheet({ products, onClose, notify }: {
         <p className="caption">Buyer details · optional</p>
         <div className="form-grid">
           <Field label="Username / handle" htmlFor="checkout-customer">
-            <input id="checkout-customer" className="control" autoComplete="off" value={buyer.customer ?? ''} onChange={e => setBuyerField('customer', e.target.value)} placeholder="e.g. @jane" />
+            <input id="checkout-customer" className="control" autoComplete="off" value={buyer.customer ?? ''} onChange={e => setBuyerField('customer', e.target.value)} placeholder="Username" />
           </Field>
           <Field label="Platform" htmlFor="checkout-platform">
-            <input id="checkout-platform" className="control" autoComplete="off" list="platform-options" value={buyer.platform ?? ''} onChange={e => setBuyerField('platform', e.target.value)} placeholder="e.g. Shopee" />
+            <input id="checkout-platform" className="control" autoComplete="off" list="platform-options" value={buyer.platform ?? ''} onChange={e => setBuyerField('platform', e.target.value)} placeholder="Platform" />
             <datalist id="platform-options">{PLATFORMS.map(p => <option key={p} value={p} />)}</datalist>
           </Field>
         </div>
         <Field label="Contact number" htmlFor="checkout-contact">
-          <input id="checkout-contact" className="control" type="tel" inputMode="tel" autoComplete="off" value={buyer.contact ?? ''} onChange={e => setBuyerField('contact', e.target.value)} placeholder="e.g. 0917 000 0000" />
+          <input id="checkout-contact" className="control" type="tel" inputMode="tel" autoComplete="off" value={buyer.contact ?? ''} onChange={e => setBuyerField('contact', e.target.value)} placeholder="Contact" />
         </Field>
         <Field label="Note" htmlFor="checkout-note">
-          <textarea id="checkout-note" className="control" rows={2} value={buyer.note ?? ''} onChange={e => setBuyerField('note', e.target.value)} placeholder="Parcel notes, color, size…" />
+          <textarea id="checkout-note" className="control" rows={2} value={buyer.note ?? ''} onChange={e => setBuyerField('note', e.target.value)} placeholder="Note" />
         </Field>
       </div>
 

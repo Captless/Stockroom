@@ -1,7 +1,8 @@
 import { db, uid } from './db'
 import type { Order, OrderItem, PaymentDetails, Product, SyncConfig, SyncSnapshot } from '../domain/types'
 import { normalizeBackup, type BackupV5 } from '../domain/backup'
-import { applyOrderCancel, applySale, applyUndoSale, isSold, isValidProduct, isValidSellQty } from '../domain/inventory'
+import { applyOrderCancel, applySale, applySettlement, applyUndoSale, isSold, isValidProduct, isValidSellQty } from '../domain/inventory'
+import { PAYMENT_WINDOW_MS, paymentDueAt } from '../domain/orders'
 
 const now = () => Date.now()
 const clean = (value?: string) => {
@@ -95,6 +96,7 @@ export async function checkout(lines: CheckoutLine[], buyer: BuyerInput = {}): P
       platform: clean(buyer.platform),
       contact: clean(buyer.contact),
       note: clean(buyer.note),
+      paymentDueAt: t + PAYMENT_WINDOW_MS,
       createdAt: t,
       updatedAt: t,
     }
@@ -158,6 +160,112 @@ export async function confirmOrderPayment(id: string, paymentProof: string) {
   if (!paymentProof) throw new Error('Attach a payment proof first…')
   const t = now()
   await db.orders.put({ ...order, paymentProof, paidAt: order.paidAt ?? t, updatedAt: t })
+}
+
+export interface OrderDetailsInput {
+  customer?: string
+  platform?: string
+  contact?: string
+  note?: string
+  tracking?: string
+}
+
+export async function updateOrderDetails(id: string, input: OrderDetailsInput) {
+  const order = await db.orders.get(id)
+  if (!order || order.deletedAt) return
+  await db.orders.put({
+    ...order,
+    customer: clean(input.customer),
+    platform: clean(input.platform),
+    contact: clean(input.contact),
+    note: clean(input.note),
+    tracking: clean(input.tracking) ?? order.tracking,
+    updatedAt: now(),
+  })
+}
+
+export async function extendPaymentDue(id: string) {
+  const order = await db.orders.get(id)
+  if (!order || order.deletedAt || order.status !== 'to-ship') return
+  const t = now()
+  await db.orders.put({ ...order, paymentDueAt: Math.max(t, paymentDueAt(order)) + PAYMENT_WINDOW_MS, updatedAt: t })
+}
+
+export interface ItemResolutionInput {
+  productId: string
+  reverseQty: number
+  restockQty: number
+}
+
+export interface ResolveOrderInput {
+  status: 'cancelled' | 'returned' | 'lost'
+  reason: string
+  note?: string
+  refund?: { amount: number; method?: string; proof?: string }
+  items: ItemResolutionInput[]
+}
+
+// Applies an exception outcome atomically: reverses sale quantities (profit follows),
+// restocks only resellable units, and records refund/resolution on the order.
+export async function resolveOrder(id: string, input: ResolveOrderInput) {
+  await db.transaction('rw', db.products, db.orders, async () => {
+    const order = await db.orders.get(id)
+    if (!order || order.deletedAt) throw new Error('Order not found…')
+    if (order.status === 'cancelled' || order.status === 'returned' || order.status === 'lost') {
+      throw new Error('Order is already closed…')
+    }
+    if (input.status === 'cancelled' && order.status !== 'to-ship') throw new Error('Shipped orders cannot be cancelled…')
+    if (input.status === 'returned' && order.status !== 'delivered') throw new Error('Only delivered orders can be returned…')
+    if (input.status === 'lost' && order.status !== 'shipped' && order.status !== 'delivered') {
+      throw new Error('Only shipped orders can be marked lost…')
+    }
+    const t = now()
+    const byProduct = new Map(input.items.map(i => [i.productId, i]))
+    for (const item of order.items) {
+      const resolution = byProduct.get(item.productId)
+      if (!resolution || resolution.reverseQty <= 0) continue
+      const product = await db.products.get(item.productId)
+      if (!product) continue
+      await db.products.put(applySettlement(product, order.id, resolution.reverseQty, resolution.restockQty, t))
+    }
+    const returns = input.status === 'cancelled' ? order.returns : order.items.map(item => {
+      const r = byProduct.get(item.productId)
+      const reverseQty = r?.reverseQty ?? 0
+      const restockedQty = r?.restockQty ?? 0
+      return {
+        productId: item.productId,
+        qty: item.qty,
+        restockedQty,
+        writtenOffQty: input.status === 'lost' ? 0 : Math.max(0, reverseQty - restockedQty),
+        lostQty: input.status === 'lost' ? reverseQty : 0,
+        keptQty: Math.max(0, item.qty - reverseQty),
+      }
+    })
+    await db.orders.put({
+      ...order,
+      status: input.status,
+      cancelledAt: input.status === 'cancelled' ? t : order.cancelledAt,
+      refund: input.refund && input.refund.amount > 0
+        ? { amount: input.refund.amount, method: clean(input.refund.method), proof: input.refund.proof, refundedAt: t, note: clean(input.note) }
+        : order.refund,
+      resolution: { reason: input.reason, note: clean(input.note) },
+      returns,
+      updatedAt: t,
+    })
+  })
+}
+
+// Kept-item refund: sale stays delivered, refund recorded as a profit adjustment.
+export async function recordOrderRefund(id: string, refund: { amount: number; method?: string; proof?: string; reason: string; note?: string }) {
+  const order = await db.orders.get(id)
+  if (!order || order.deletedAt || order.status !== 'delivered') throw new Error('Only delivered orders can be refunded…')
+  const t = now()
+  await db.orders.put({
+    ...order,
+    refund: { amount: refund.amount, method: clean(refund.method), proof: refund.proof, refundedAt: t, note: clean(refund.note) },
+    resolution: { reason: refund.reason, note: clean(refund.note) },
+    updatedAt: t,
+  })
 }
 
 export async function undoSale(id: string) {

@@ -63,9 +63,9 @@ export function PaymentDetailsSheet({ open, onClose, notify }: {
         </div>}
         {processing && <p className="caption">Processing image…</p>}
       </div>
-      <Input label="Bank name" id="payment-bank" value={details.bankName ?? ''} onChange={e => setDetails(prev => ({ ...prev, bankName: e.target.value }))} placeholder="e.g. BPI" />
-      <Input label="Account name" id="payment-account-name" value={details.accountName ?? ''} onChange={e => setDetails(prev => ({ ...prev, accountName: e.target.value }))} placeholder="e.g. Jane Cruz" />
-      <Input label="Account number" id="payment-account-number" inputMode="numeric" value={details.accountNumber ?? ''} onChange={e => setDetails(prev => ({ ...prev, accountNumber: e.target.value }))} placeholder="e.g. 1234 5678 90" />
+      <Input label="Bank name" id="payment-bank" value={details.bankName ?? ''} onChange={e => setDetails(prev => ({ ...prev, bankName: e.target.value }))} placeholder="Bank name" />
+      <Input label="Account name" id="payment-account-name" value={details.accountName ?? ''} onChange={e => setDetails(prev => ({ ...prev, accountName: e.target.value }))} placeholder="Account name" />
+      <Input label="Account number" id="payment-account-number" inputMode="numeric" value={details.accountNumber ?? ''} onChange={e => setDetails(prev => ({ ...prev, accountNumber: e.target.value }))} placeholder="Account number" />
       {error && <p className="error" role="alert">{error}</p>}
       <div className="form-actions">
         <Button variant="text" onClick={onClose}>Cancel</Button>

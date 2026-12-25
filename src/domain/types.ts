@@ -14,7 +14,7 @@ export interface SaleEvent {
   orderId?: ID
 }
 
-export type OrderStatus = 'to-ship' | 'shipped' | 'delivered' | 'cancelled'
+export type OrderStatus = 'to-ship' | 'shipped' | 'delivered' | 'cancelled' | 'returned' | 'lost'
 
 export interface OrderItem {
   productId: ID
@@ -22,6 +22,28 @@ export interface OrderItem {
   qty: number
   salePrice: number
   costPrice: number
+}
+
+export interface OrderRefund {
+  amount: number
+  method?: string
+  proof?: string
+  refundedAt?: Timestamp
+  note?: string
+}
+
+export interface OrderResolution {
+  reason: string
+  note?: string
+}
+
+export interface OrderItemOutcome {
+  productId: ID
+  qty: number
+  restockedQty: number
+  writtenOffQty: number
+  lostQty: number
+  keptQty: number
 }
 
 export interface Order {
@@ -36,6 +58,10 @@ export interface Order {
   tracking?: string
   paymentProof?: string
   paidAt?: Timestamp
+  paymentDueAt?: Timestamp
+  refund?: OrderRefund
+  resolution?: OrderResolution
+  returns?: OrderItemOutcome[]
   packedAt?: Timestamp
   shippedAt?: Timestamp
   deliveredAt?: Timestamp

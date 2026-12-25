@@ -149,9 +149,9 @@ export function ProductForm({ open, onClose, notify, editing }: {
 
   return <Sheet open={open} onClose={onClose} title={editing ? 'Edit product' : 'Add product'}>
     <form className="form" onSubmit={submit} noValidate>
-      <Input id="prod-title" label="Product title" name="title" autoComplete="off" value={title} onChange={e => setTitle(e.target.value)} error={errors.title} placeholder="e.g. Vintage denim jacket" />
+      <Input id="prod-title" label="Product title" name="title" autoComplete="off" value={title} onChange={e => setTitle(e.target.value)} error={errors.title} placeholder="Title" />
       <Field label="Description" htmlFor="prod-description" error={errors.description}>
-        <textarea id="prod-description" className="control" name="description" rows={3} value={description} onChange={e => setDescription(e.target.value)} placeholder="Condition, notes, details…" />
+        <textarea id="prod-description" className="control" name="description" rows={3} value={description} onChange={e => setDescription(e.target.value)} placeholder="Description" />
       </Field>
       <div className="field">
         <label htmlFor="prod-image">Product photos</label>

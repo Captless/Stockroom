@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Order } from './types'
-import { canCancelOrder, formatAge, nextOrderAction, orderNumber, orderProgress, orderProfit, orderStatusLabel, orderSteps, orderTotal, orderUnits } from './orders'
+import { canCancelOrder, dueStamp, formatAge, nextOrderAction, orderNumber, orderProgress, orderProfit, orderRealizedProfit, orderStatusLabel, orderSteps, orderTotal, orderUnits } from './orders'
 
 const order = (patch: Partial<Order> = {}): Order => ({
   id: 'o1',
@@ -61,6 +61,35 @@ describe('orders', () => {
     expect(orderStatusLabel(order({ status: 'shipped' }))).toBe('Shipped')
     expect(orderStatusLabel(order({ status: 'delivered' }))).toBe('Delivered')
     expect(orderStatusLabel(order({ status: 'cancelled' }))).toBe('Cancelled')
+  })
+
+  it('stamps unpaid and overdue orders by payment due date', () => {
+    const now = 1_000_000_000
+    expect(dueStamp(order({ createdAt: now - 3_600_000, paidAt: undefined }), now)).toBe('Unpaid')
+    expect(dueStamp(order({ createdAt: now - 72 * 3_600_000, paidAt: undefined }), now)).toBe('Overdue 1d')
+    expect(dueStamp(order({ createdAt: now - 72 * 3_600_000, paidAt: now - 3_600_000 }), now)).toBeNull()
+    expect(dueStamp(order({ createdAt: now - 72 * 3_600_000, paidAt: undefined, paymentDueAt: now + 3_600_000 }), now)).toBe('Unpaid')
+  })
+
+  it('computes realized profit by outcome', () => {
+    expect(orderRealizedProfit(order({ status: 'delivered' }))).toBe(13000)
+    expect(orderRealizedProfit(order({ status: 'delivered', refund: { amount: 1000 } }))).toBe(12000)
+    expect(orderRealizedProfit(order({ status: 'cancelled' }))).toBe(0)
+    expect(orderRealizedProfit(order({
+      status: 'returned',
+      refund: { amount: 23000 },
+      returns: [
+        { productId: 'p1', qty: 2, restockedQty: 1, writtenOffQty: 0, lostQty: 0, keptQty: 1 },
+        { productId: 'p2', qty: 1, restockedQty: 0, writtenOffQty: 1, lostQty: 0, keptQty: 0 },
+      ],
+    }))).toBe(5000)
+    expect(orderRealizedProfit(order({
+      status: 'lost',
+      returns: [
+        { productId: 'p1', qty: 2, restockedQty: 0, writtenOffQty: 0, lostQty: 2, keptQty: 0 },
+        { productId: 'p2', qty: 1, restockedQty: 0, writtenOffQty: 0, lostQty: 0, keptQty: 1 },
+      ],
+    }))).toBe(3000)
   })
 
   it('formats waiting ages', () => {

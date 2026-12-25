@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Product } from './types'
-import { applyOrderCancel, applySale, applyUndoSale, coverImage, filterProducts, hasSales, isSold, isValidProduct, isValidSellQty, lastSaleEvent, moveImage, periodProfit, productImages, productProfit, saleEvents, soldQty } from './inventory'
+import { applyOrderCancel, applySale, applySettlement, applyUndoSale, coverImage, filterProducts, hasSales, isSold, isValidProduct, isValidSellQty, lastSaleEvent, moveImage, periodProfit, productImages, productProfit, saleEvents, soldQty } from './inventory'
 
 const product = (id: string, patch: Partial<Product> = {}): Product => ({
   id, title: id, description: '', costPrice: 10000, salePrice: 15000,
@@ -84,6 +84,19 @@ describe('inventory', () => {
     expect(saleEvents(cancelled).map(e => e.orderId)).toEqual(['order-b'])
     expect(lastSaleEvent(cancelled)?.qty).toBe(1)
     expect(applyOrderCancel(cancelled, 'missing', 50)).toBe(cancelled)
+  })
+
+  it('settles partial returns per order without touching other sales', () => {
+    let p = product('p', { stock: 5 })
+    p = applySale(p, 2, 10, 'order-a')
+    p = applySale(p, 1, 20, 'order-b')
+    const returned = applySettlement(p, 'order-a', 1, 1, 30)
+    expect(returned.stock).toBe(3)
+    expect(saleEvents(returned).map(e => `${e.orderId}:${e.qty}`)).toEqual(['order-a:1', 'order-b:1'])
+    const lost = applySettlement(returned, 'order-b', 1, 0, 40)
+    expect(lost.stock).toBe(3)
+    expect(saleEvents(lost).map(e => e.orderId)).toEqual(['order-a'])
+    expect(lastSaleEvent(lost)?.qty).toBe(1)
   })
 
   it('computes period profit from recorded sale prices and timestamps', () => {
