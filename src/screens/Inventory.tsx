@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useData } from '../data/useData'
 import { cancelOrder, undoSale } from '../data/repository'
-import { coverImage, filterProducts, isSold, lastSaleEvent, periodProfit, periodStart, productProfit, saleEvents, soldQty, type ProfitPeriod, type StockFilter } from '../domain/inventory'
+import { coverImage, filterProducts, isSold, lastSaleEvent, periodProfit, periodStart, productProfit, saleEvents, soldQty, type ProfitPeriod } from '../domain/inventory'
 import { formatDate, formatMoney, formatSignedMoney } from '../domain/money'
 import { orderNumber, orderStatusLabel } from '../domain/orders'
 import type { Product } from '../domain/types'
@@ -13,7 +13,6 @@ import { ProductForm } from '../components/ProductForm'
 import { Loading } from './common'
 
 const params = () => new URLSearchParams(location.search)
-const readFilter = (): StockFilter => params().get('status') === 'sold' ? 'sold' : 'active'
 const readPeriod = (): ProfitPeriod => {
   const value = params().get('profit')
   return value === 'today' || value === '7d' || value === 'month' ? value : 'all'
@@ -28,7 +27,6 @@ const profitOptions: { value: ProfitPeriod; label: string }[] = [
 export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void; onOpenOrder: (id: string) => void }) {
   const data = useData()
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState<StockFilter>(readFilter)
   const [period, setPeriod] = useState<ProfitPeriod>(readPeriod)
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
@@ -46,28 +44,10 @@ export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void
   }
 
   useEffect(() => {
-    const onPop = () => {
-      setFilter(readFilter())
-      setPeriod(readPeriod())
-    }
+    const onPop = () => setPeriod(readPeriod())
     addEventListener('popstate', onPop)
     return () => removeEventListener('popstate', onPop)
   }, [])
-
-  function changeQuery(value: string) {
-    setQuery(value)
-  }
-
-  function exitSelect() {
-    setSelecting(false)
-    setSelected([])
-  }
-
-  function changeFilter(value: StockFilter) {
-    setFilter(value)
-    if (value === 'sold') exitSelect()
-    sync({ status: value === 'active' ? '' : value })
-  }
 
   function changePeriod(value: ProfitPeriod) {
     setPeriod(value)
@@ -98,6 +78,11 @@ export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void
     setSelected(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
   }
 
+  function exitSelect() {
+    setSelecting(false)
+    setSelected([])
+  }
+
   function handleSale(product: Product) {
     if (busyId) return
     if (isSold(product)) {
@@ -116,11 +101,12 @@ export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void
   if (!data) return <Loading />
   const { products, orders } = data
   const lastSaleAt = (p: Product) => lastSaleEvent(p)?.soldAt ?? p.soldAt ?? p.updatedAt
-  const visible = filterProducts(products, query, filter)
-    .sort((a, b) => filter === 'sold' ? lastSaleAt(b) - lastSaleAt(a) : 0)
+  const visible = filterProducts(products, query, 'all')
+  const inStock = visible.filter(p => !isSold(p))
+  const soldOut = visible.filter(isSold).sort((a, b) => lastSaleAt(b) - lastSaleAt(a))
   const activeCount = products.filter(p => !isSold(p)).length
   const soldCount = products.length - activeCount
-  const hasFilters = !!query.trim() || filter !== 'active'
+  const hasFilters = !!query.trim()
   const empty = products.length === 0
     ? 'No products yet. Add one with + Product.'
     : hasFilters ? 'No matching products.' : 'No products yet.'
@@ -134,22 +120,55 @@ export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void
   const undoOrder = undoLast?.orderId ? orders.find(o => o.id === undoLast.orderId) : undefined
   const undoQty = undoEvents[undoEvents.length - 1]?.qty ?? 1
 
-  const totalUnits = filter === 'active'
-    ? visible.reduce((sum, p) => sum + p.stock, 0)
-    : visible.reduce((sum, p) => sum + soldQty(p), 0)
+  const totalUnits = visible.reduce((sum, p) => sum + p.stock, 0)
   const boughtValue = visible.reduce((sum, p) => sum + p.costPrice * p.stock, 0)
   const saleValue = visible.reduce((sum, p) => sum + p.salePrice * p.stock, 0)
   const stockMargin = visible.reduce((sum, p) => sum + (p.salePrice - p.costPrice) * p.stock, 0)
-  const soldBoughtTotal = visible.reduce((sum, p) => sum + saleEvents(p).reduce((s, e) => s + e.qty * e.costPrice, 0), 0)
-  const soldSaleTotal = visible.reduce((sum, p) => sum + saleEvents(p).reduce((s, e) => s + e.qty * e.salePrice, 0), 0)
-  const visibleIds = new Set(visible.map(p => p.id))
-  const keptRefundsVisible = orders
-    .filter(o => o.status === 'delivered' && o.refund && o.items.some(i => visibleIds.has(i.productId)))
-    .reduce((sum, o) => sum + (o.refund?.amount ?? 0), 0)
-  const realizedProfit = visible.reduce(
-    (sum, p) => sum + saleEvents(p).reduce((s, e) => s + e.qty * (e.salePrice - e.costPrice), 0),
-    0,
-  ) - keptRefundsVisible
+  const colSpan = selecting ? 7 : 6
+
+  function row(p: Product) {
+    const sold = isSold(p)
+    const itemProfit = productProfit(p)
+    const soldUnits = sold ? 0 : soldQty(p)
+    const profitClass = `tabular ${itemProfit >= 0 ? 'positive' : 'negative'}`
+    const thumb = coverImage(p)
+    const checked = selected.includes(p.id)
+    const sellButton = <Button className="btn--sell" variant={sold ? 'text' : 'primary'} onClick={() => handleSale(p)} disabled={busyId === p.id}>{sold ? 'Undo sale' : 'Sold'}</Button>
+    const titleCell = selecting
+      ? <span className="product-name-text">{p.title}</span>
+      : <button type="button" className="product-name-btn" onClick={() => setEditing(p)} aria-label={`Edit ${p.title}`}>{p.title}</button>
+    const lastEvent = lastSaleEvent(p)
+    const linkedOrder = lastEvent?.orderId ? orders.find(o => o.id === lastEvent.orderId) : undefined
+    const realized = saleEvents(p).reduce((s, e) => s + e.qty * (e.salePrice - e.costPrice), 0)
+      - (linkedOrder?.status === 'delivered' ? (linkedOrder.refund?.amount ?? 0) : 0)
+    return <tr key={p.id} className={sold ? 'is-sold' : undefined}>
+      {selecting && <td className="col-select">
+        <input type="checkbox" checked={checked} onChange={() => toggleSelect(p.id)} disabled={sold} aria-label={`Select ${p.title}`} />
+      </td>}
+      <td>
+        <div className="table-item">
+          <span className="table-thumb-wrap">
+            {thumb
+              ? <button type="button" className="table-thumb" onClick={() => setPreviewing(p)} aria-label={`Preview photo of ${p.title}`}><img src={thumb} alt="" width={40} height={40} loading="lazy" decoding="async" /></button>
+              : <span className="table-thumb" aria-hidden="true"><PhotoPlaceholder /></span>}
+            {sold && <SoldSeal />}
+          </span>
+          <div className="table-item-info">
+            {titleCell}
+            <p className="caption product-desc">{p.description || 'No description'}</p>
+            {sold && <p className="caption">Sold {formatDate(lastSaleAt(p))} · {soldQty(p)} sold · {formatSignedMoney(realized)}
+              {linkedOrder ? <> · <button type="button" className="order-chip" onClick={() => onOpenOrder(linkedOrder.id)} aria-label={`View order ${orderNumber(linkedOrder.number)}`}>{orderNumber(linkedOrder.number)} · {orderStatusLabel(linkedOrder)}</button></> : ''}
+            </p>}
+          </div>
+        </div>
+      </td>
+      <td className="num tabular">{p.stock}{soldUnits > 0 && <span className="sold-count-pill table-sold-pill">Sold {soldUnits}</span>}</td>
+      <td className="num col-bought tabular">{formatMoney(p.costPrice)}</td>
+      <td className="num tabular">{formatMoney(p.salePrice)}</td>
+      <td className={`num ${profitClass}`}>{formatSignedMoney(itemProfit)}</td>
+      <td className="col-action">{!selecting && sellButton}</td>
+    </tr>
+  }
 
   return <>
     <div className="page-head"><h1>Inventory</h1><Button onClick={() => setAdding(true)}>+ Product</Button></div>
@@ -161,14 +180,10 @@ export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void
       <div className="field search-field">
         <label htmlFor="inv-search">Search</label>
         <div className="search-wrap">
-          <input id="inv-search" name="q" className="control" autoComplete="off" value={query} onChange={e => changeQuery(e.target.value)} placeholder="Search" />
-          {query && <button type="button" className="search-clear" onClick={() => changeQuery('')} aria-label="Clear search">×</button>}
+          <input id="inv-search" name="q" className="control" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search" />
+          {query && <button type="button" className="search-clear" onClick={() => setQuery('')} aria-label="Clear search">×</button>}
         </div>
       </div>
-      <Choice<StockFilter> label="Stock filter" value={filter} options={[
-        { value: 'active', label: 'In stock' },
-        { value: 'sold', label: 'Sold' },
-      ]} onChange={changeFilter} />
       <p className="caption inventory-meta" aria-live="polite">{activeCount} in stock · {soldCount} sold</p>
     </div>
     <section className="list-section">
@@ -178,88 +193,48 @@ export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void
           {selecting ? <>
             <Button variant="text" onClick={exitSelect}>Cancel</Button>
             <Button onClick={() => setCheckoutProducts(products.filter(p => selected.includes(p.id) && p.stock > 0))} disabled={!selected.length}>Sell selected</Button>
-          </> : filter === 'active' && <Button variant="text" onClick={() => setSelecting(true)}>Select</Button>}
+          </> : <Button variant="text" onClick={() => setSelecting(true)}>Select</Button>}
         </div>
       </div>
-      {visible.length > 0 ? <div className="product-table-wrap" role="region" aria-label="Products table" tabIndex={0}>
-        <table className="product-table">
-          <thead>
-            <tr>
-              {selecting && <th scope="col"><span className="sr-only">Select</span></th>}
-              <th scope="col">Item</th>
-              <th scope="col" className="num">Stock</th>
-              <th scope="col" className="num col-bought">Bought</th>
-              <th scope="col" className="num">Sale</th>
-              <th scope="col" className="num">{filter === 'active' ? 'Margin' : 'Realized'}</th>
-              <th scope="col" className="col-action"><span className="sr-only">Action</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {visible.map(p => {
-              const soldOut = isSold(p)
-              const events = saleEvents(p)
-              const soldBought = events.reduce((s, e) => s + e.qty * e.costPrice, 0)
-              const soldSale = events.reduce((s, e) => s + e.qty * e.salePrice, 0)
-              const soldRealized = events.reduce((s, e) => s + e.qty * (e.salePrice - e.costPrice), 0)
-              const itemProfit = filter === 'sold' ? soldRealized : productProfit(p)
-              const boughtDisplay = filter === 'sold' ? soldBought : p.costPrice
-              const saleDisplay = filter === 'sold' ? soldSale : p.salePrice
-              const soldUnits = soldOut ? 0 : soldQty(p)
-              const profitClass = `tabular ${itemProfit >= 0 ? 'positive' : 'negative'}`
-              const profitText = formatSignedMoney(itemProfit)
-              const lastEvent = lastSaleEvent(p)
-              const linkedOrder = lastEvent?.orderId ? orders.find(o => o.id === lastEvent.orderId) : undefined
-              const sellButton = <Button className="btn--sell" variant={soldOut ? 'text' : 'primary'} onClick={() => handleSale(p)} disabled={busyId === p.id}>{soldOut ? 'Undo sale' : 'Sold'}</Button>
-              const checked = selected.includes(p.id)
-              const thumb = coverImage(p)
-              const titleCell = selecting
-                ? <span className="product-name-text">{p.title}</span>
-                : <button type="button" className="product-name-btn" onClick={() => setEditing(p)} aria-label={`Edit ${p.title}`}>{p.title}</button>
-              return <tr key={p.id} className={soldOut ? 'is-sold' : undefined}>
-                {selecting && <td className="col-select">
-                  <input type="checkbox" checked={checked} onChange={() => toggleSelect(p.id)} disabled={soldOut} aria-label={`Select ${p.title}`} />
-                </td>}
-                <td>
-                  <div className="table-item">
-                    <span className="table-thumb-wrap">
-                      {thumb
-                        ? <button type="button" className="table-thumb" onClick={() => setPreviewing(p)} aria-label={`Preview photo of ${p.title}`}><img src={thumb} alt="" width={40} height={40} loading="lazy" decoding="async" /></button>
-                        : <span className="table-thumb" aria-hidden="true"><PhotoPlaceholder /></span>}
-                      {soldOut && <SoldSeal />}
-                    </span>
-                    <div className="table-item-info">
-                      {titleCell}
-                      <p className="caption product-desc">{p.description || 'No description'}</p>
-                      {filter === 'sold' && <p className="caption">Sold {formatDate(lastSaleAt(p))}
-                        {linkedOrder ? <> · <button type="button" className="order-chip" onClick={() => onOpenOrder(linkedOrder.id)} aria-label={`View order ${orderNumber(linkedOrder.number)}`}>{orderNumber(linkedOrder.number)} · {orderStatusLabel(linkedOrder)}</button></> : ''}
-                      </p>}
-                    </div>
-                  </div>
-                </td>
-                <td className="num tabular">{p.stock}{soldUnits > 0 && <span className="sold-count-pill table-sold-pill">Sold {soldUnits}</span>}</td>
-                <td className="num col-bought tabular">{formatMoney(boughtDisplay)}</td>
-                <td className="num tabular">{formatMoney(saleDisplay)}</td>
-                <td className={`num ${profitClass}`}>{profitText}</td>
-                <td className="col-action">{!selecting && sellButton}</td>
+      {visible.length > 0 ? <div className="product-table-wrap">
+        <div className="product-table-scroll" role="region" aria-label="Products table" tabIndex={0}>
+          <table className="product-table">
+            <thead>
+              <tr>
+                {selecting && <th scope="col"><span className="sr-only">Select</span></th>}
+                <th scope="col">Item</th>
+                <th scope="col" className="num">Stock</th>
+                <th scope="col" className="num col-bought">Bought</th>
+                <th scope="col" className="num">Sale</th>
+                <th scope="col" className="num">Margin</th>
+                <th scope="col" className="col-action"><span className="sr-only">Action</span></th>
               </tr>
-            })}
-          </tbody>
-          <tfoot>
-            <tr>
-              <td colSpan={selecting ? 2 : 1}>Total · {visible.length} item{visible.length === 1 ? '' : 's'}</td>
-              <td className="num tabular">{totalUnits}</td>
-              <td className="num col-bought tabular">{formatMoney(filter === 'active' ? boughtValue : soldBoughtTotal)}</td>
-              <td className="num tabular">{formatMoney(filter === 'active' ? saleValue : soldSaleTotal)}</td>
-              <td className={`num tabular ${filter === 'active' ? (stockMargin >= 0 ? 'positive' : 'negative') : (realizedProfit >= 0 ? 'positive' : 'negative')}`}>
-                {filter === 'active' ? formatSignedMoney(stockMargin) : formatSignedMoney(realizedProfit)}
-              </td>
-              <td className="col-action" aria-hidden="true" />
-            </tr>
-          </tfoot>
-        </table>
+            </thead>
+            <tbody>
+              {inStock.length > 0 && <>
+                <tr className="table-group"><td colSpan={colSpan}>In stock · {inStock.length}</td></tr>
+                {inStock.map(row)}
+              </>}
+              {soldOut.length > 0 && <>
+                <tr className="table-group"><td colSpan={colSpan}>Sold out · {soldOut.length}</td></tr>
+                {soldOut.map(row)}
+              </>}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan={selecting ? 2 : 1}>Total · {visible.length} item{visible.length === 1 ? '' : 's'}</td>
+                <td className="num tabular">{totalUnits}</td>
+                <td className="num col-bought tabular">{formatMoney(boughtValue)}</td>
+                <td className="num tabular">{formatMoney(saleValue)}</td>
+                <td className={`num tabular ${stockMargin >= 0 ? 'positive' : 'negative'}`}>{formatSignedMoney(stockMargin)}</td>
+                <td className="col-action" aria-hidden="true" />
+              </tr>
+            </tfoot>
+          </table>
+        </div>
       </div> : <div className="inventory-empty">
         <p className="empty">{empty}</p>
-        {hasFilters && <Button variant="text" onClick={() => { changeQuery(''); changeFilter('active') }}>Clear filters</Button>}
+        {hasFilters && <Button variant="text" onClick={() => setQuery('')}>Clear filters</Button>}
       </div>}
     </section>
     <ConfirmSheet open={!!undoing} onClose={() => setUndoing(null)} title="Undo sale" confirmLabel="Undo sale" onConfirm={() => void confirmUndo()} loading={!!undoing && busyId === undoing.id}>

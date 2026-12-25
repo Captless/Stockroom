@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { Inventory } from './Inventory'
 import type { Product } from '../domain/types'
 
@@ -33,15 +33,14 @@ describe('Inventory tabs and table', () => {
     state.orders = []
   })
 
-  it('shows only in-stock products by default and sold products in the Sold tab', async () => {
+  it('shows in-stock and sold-out groups in one inventory table', () => {
     render(<Inventory notify={() => {}} onOpenOrder={() => {}} />)
     expect(screen.getByRole('button', { name: 'Edit Active Hoodie' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Edit Sold Dress' })).toBeNull()
-
-    await act(async () => { fireEvent.click(within(screen.getByRole('group', { name: 'Stock filter' })).getByRole('button', { name: 'Sold' })) })
     expect(screen.getByRole('button', { name: 'Edit Sold Dress' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Undo sale' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Edit Active Hoodie' })).toBeNull()
+    expect(screen.getByText('In stock · 1')).toBeTruthy()
+    expect(screen.getByText('Sold out · 1')).toBeTruthy()
+    expect(screen.queryByRole('group', { name: 'Stock filter' })).toBeNull()
   })
 
   it('renders the ledger table with money columns and a totals footer', () => {
@@ -50,21 +49,23 @@ describe('Inventory tabs and table', () => {
     expect(screen.getByRole('columnheader', { name: 'Sale' })).toBeTruthy()
     expect(screen.getByRole('columnheader', { name: 'Margin' })).toBeTruthy()
     expect(within(screen.getByRole('table')).getByRole('button', { name: 'Sold' })).toBeTruthy()
-    expect(screen.getByText(/Total · 1 item/)).toBeTruthy()
+    expect(screen.getByText(/Total · 2 items/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Grid' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Table' })).toBeNull()
   })
 
-  it('shows snapshot totals in the Sold ledger, not current catalog prices', async () => {
+  it('keeps unified catalog columns and puts realized history in the sold subtext', () => {
     state.products = [product('Sold Dress', {
       stock: 0, soldAt: 5, costPrice: 10000, salePrice: 15000,
       sales: [{ qty: 2, salePrice: 20000, costPrice: 12000, soldAt: 5 }],
     })]
     render(<Inventory notify={() => {}} onOpenOrder={() => {}} />)
-    await act(async () => { fireEvent.click(within(screen.getByRole('group', { name: 'Stock filter' })).getByRole('button', { name: 'Sold' })) })
-    expect(screen.getByRole('columnheader', { name: 'Realized' })).toBeTruthy()
-    expect(screen.getAllByText('₱240.00').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('₱400.00').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('+₱160.00').length).toBeGreaterThan(0)
+    expect(screen.getByRole('columnheader', { name: 'Margin' })).toBeTruthy()
+    expect(screen.queryByRole('columnheader', { name: 'Realized' })).toBeNull()
+    // Catalog per-unit prices in the columns…
+    expect(screen.getAllByText('₱100.00').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('₱150.00').length).toBeGreaterThan(0)
+    // …and snapshot realized profit in the subtext.
+    expect(screen.getByText(/2 sold · \+₱160\.00/)).toBeTruthy()
   })
 })

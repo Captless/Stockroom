@@ -359,3 +359,21 @@ input.control:focus, textarea.control:focus, select.control:focus { border: 2px 
   .order-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main total" "buyer buyer" "actions actions"; row-gap: 7px; }
   .order-row-actions .btn--order-action { flex: 1 1 auto; }
 }
+
+/* === Inventory ledger frame === */
+.product-table-wrap { display: flex; flex-direction: column; overflow: hidden; }
+.product-table-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.product-table-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.product-table-scroll::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+.product-table .table-group td { background: var(--surface-soft); border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line); font-family: var(--font-serif); font-size: var(--fs-caption); font-weight: var(--fw-bold); letter-spacing: 0.06em; text-transform: uppercase; padding: 7px 12px; }
+.product-table tbody tr.table-group:first-child td { border-top: 0; }
+.product-table .col-action { border-left: 1px solid var(--line); box-shadow: none; background: var(--surface); }
+.product-table tbody tr:nth-child(even) td.col-action { background: var(--row-alt); }
+.product-table tbody tr.is-sold td.col-action { background: var(--surface-soft); }
+.product-table thead th.col-action { background: var(--green); border-left-color: var(--on-green-line); }
+.product-table tfoot td { position: sticky; bottom: 0; z-index: 2; background: var(--surface-soft); }
+.product-table tfoot td.col-action { background: var(--surface-soft); }
+@media (pointer: fine) {
+  .product-table tbody tr:hover td.col-action { background: var(--surface-soft); }
+  .product-table tbody tr.is-sold:hover td { background: var(--surface-soft); }
+}

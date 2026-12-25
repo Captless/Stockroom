@@ -123,7 +123,8 @@ describe('inventory', () => {
       product('c', { title: 'Leather Boots', description: 'size 9', soldAt: 9 }),
       product('d', { title: 'Hidden', deletedAt: 9 }),
     ]
-    expect(filterProducts(products, 'DENIM').map(p => p.id)).toEqual(['a'])
+    expect(filterProducts(products, 'DENIM').map(p => p.id)).toEqual(['a', 'b'])
+    expect(filterProducts(products, 'DENIM', 'active').map(p => p.id)).toEqual(['a'])
     expect(filterProducts(products, '', 'active').map(p => p.id)).toEqual(['a'])
     expect(filterProducts(products, '', 'sold').map(p => p.id)).toEqual(['b', 'c'])
     expect(filterProducts(products, 'none').map(p => p.id)).toEqual([])
