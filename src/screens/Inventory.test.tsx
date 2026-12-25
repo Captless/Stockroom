@@ -21,7 +21,7 @@ const product = (id: string, patch: Partial<Product> = {}): Product => ({
   stock: 2, createdAt: 1, updatedAt: 1, ...patch,
 })
 
-describe('Inventory tabs and table', () => {
+describe('Inventory single ledger table', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     localStorage.clear()

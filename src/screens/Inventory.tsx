@@ -141,11 +141,11 @@ export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void
     const linkedOrder = lastEvent?.orderId ? orders.find(o => o.id === lastEvent.orderId) : undefined
     const realized = saleEvents(p).reduce((s, e) => s + e.qty * (e.salePrice - e.costPrice), 0)
       - (linkedOrder?.status === 'delivered' ? (linkedOrder.refund?.amount ?? 0) : 0)
-    return <tr key={p.id} className={sold ? 'is-sold' : undefined}>
-      {selecting && <td className="col-select">
+    return <tr key={p.id} role="row" className={sold ? 'is-sold' : undefined}>
+      {selecting && <td role="cell" className="col-select">
         <input type="checkbox" checked={checked} onChange={() => toggleSelect(p.id)} disabled={sold} aria-label={`Select ${p.title}`} />
       </td>}
-      <td>
+      <td role="cell" className="col-item">
         <div className="table-item">
           <span className="table-thumb-wrap">
             {thumb
@@ -162,11 +162,11 @@ export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void
           </div>
         </div>
       </td>
-      <td className="num tabular">{p.stock}{soldUnits > 0 && <span className="sold-count-pill table-sold-pill">Sold {soldUnits}</span>}</td>
-      <td className="num col-bought tabular">{formatMoney(p.costPrice)}</td>
-      <td className="num tabular">{formatMoney(p.salePrice)}</td>
-      <td className={`num ${profitClass}`}>{formatSignedMoney(itemProfit)}</td>
-      <td className="col-action">{!selecting && sellButton}</td>
+      <td role="cell" className="num col-stock tabular" data-label="Stock">{p.stock}{soldUnits > 0 && <span className="sold-count-pill table-sold-pill">Sold {soldUnits}</span>}</td>
+      <td role="cell" className="num col-bought tabular" data-label="Bought">{formatMoney(p.costPrice)}</td>
+      <td role="cell" className="num col-sale tabular" data-label="Sale">{formatMoney(p.salePrice)}</td>
+      <td role="cell" className={`num col-margin ${profitClass}`} data-label="Margin">{formatSignedMoney(itemProfit)}</td>
+      <td role="cell" className="col-action">{!selecting && sellButton}</td>
     </tr>
   }
 
@@ -198,36 +198,36 @@ export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void
       </div>
       {visible.length > 0 ? <div className="product-table-wrap">
         <div className="product-table-scroll" role="region" aria-label="Products table" tabIndex={0}>
-          <table className="product-table">
-            <thead>
-              <tr>
-                {selecting && <th scope="col"><span className="sr-only">Select</span></th>}
-                <th scope="col">Item</th>
-                <th scope="col" className="num">Stock</th>
-                <th scope="col" className="num col-bought">Bought</th>
-                <th scope="col" className="num">Sale</th>
-                <th scope="col" className="num">Margin</th>
-                <th scope="col" className="col-action"><span className="sr-only">Action</span></th>
+          <table className="product-table" role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                {selecting && <th scope="col" role="columnheader" className="col-select"><span className="sr-only">Select</span></th>}
+                <th scope="col" role="columnheader" className="col-item">Item</th>
+                <th scope="col" role="columnheader" className="num col-stock">Stock</th>
+                <th scope="col" role="columnheader" className="num col-bought">Bought</th>
+                <th scope="col" role="columnheader" className="num col-sale">Sale</th>
+                <th scope="col" role="columnheader" className="num col-margin">Margin</th>
+                <th scope="col" role="columnheader" className="col-action"><span className="sr-only">Action</span></th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {inStock.length > 0 && <>
-                <tr className="table-group"><td colSpan={colSpan}>In stock · {inStock.length}</td></tr>
+                <tr className="table-group" role="row"><td role="cell" colSpan={colSpan}>In stock · {inStock.length}</td></tr>
                 {inStock.map(row)}
               </>}
               {soldOut.length > 0 && <>
-                <tr className="table-group"><td colSpan={colSpan}>Sold out · {soldOut.length}</td></tr>
+                <tr className="table-group" role="row"><td role="cell" colSpan={colSpan}>Sold out · {soldOut.length}</td></tr>
                 {soldOut.map(row)}
               </>}
             </tbody>
-            <tfoot>
-              <tr>
-                <td colSpan={selecting ? 2 : 1}>Total · {visible.length} item{visible.length === 1 ? '' : 's'}</td>
-                <td className="num tabular">{totalUnits}</td>
-                <td className="num col-bought tabular">{formatMoney(boughtValue)}</td>
-                <td className="num tabular">{formatMoney(saleValue)}</td>
-                <td className={`num tabular ${stockMargin >= 0 ? 'positive' : 'negative'}`}>{formatSignedMoney(stockMargin)}</td>
-                <td className="col-action" aria-hidden="true" />
+            <tfoot role="rowgroup">
+              <tr role="row">
+                <td role="cell" colSpan={selecting ? 2 : 1}>Total · {visible.length} item{visible.length === 1 ? '' : 's'}</td>
+                <td role="cell" className="num col-stock tabular" data-label="Stock">{totalUnits}</td>
+                <td role="cell" className="num col-bought tabular" data-label="Bought">{formatMoney(boughtValue)}</td>
+                <td role="cell" className="num col-sale tabular" data-label="Sale">{formatMoney(saleValue)}</td>
+                <td role="cell" className={`num col-margin tabular ${stockMargin >= 0 ? 'positive' : 'negative'}`} data-label="Margin">{formatSignedMoney(stockMargin)}</td>
+                <td role="cell" className="col-action" aria-hidden="true" />
               </tr>
             </tfoot>
           </table>
