@@ -290,10 +290,10 @@ textarea.control { min-height: 92px; resize: vertical; }
 .product-table tfoot td.col-action { background: var(--surface-soft); box-shadow: none; }
 @media (pointer: fine) { .product-table tbody tr:hover td { background: var(--surface-soft); } .product-table tbody tr:hover td.col-action { background: var(--surface-soft); } }
 .table-thumb-wrap { position: relative; display: block; width: 44px; height: 44px; flex: 0 0 auto; }
-.thumb-seal { position: absolute; top: -9px; left: -9px; z-index: 2; width: 46px; height: 46px; display: grid; place-items: center; transform: rotate(-10deg); pointer-events: none; }
+.thumb-seal { position: absolute; top: -10px; left: -10px; z-index: 2; width: 34px; height: 34px; display: grid; place-items: center; transform: rotate(-10deg); pointer-events: none; }
 .thumb-seal svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--surface); stroke: var(--danger); stroke-width: 1.6; }
-.thumb-seal > span { position: relative; color: var(--danger); font-family: var(--font-mono); font-size: 0.75rem; font-weight: var(--fw-bold); letter-spacing: 0.02em; text-transform: uppercase; }
-@media (max-width: 639px) { .table-thumb-wrap { width: 36px; height: 36px; } .thumb-seal { width: 42px; height: 42px; top: -8px; left: -8px; } }
+.thumb-seal > span { position: relative; color: var(--danger); font-family: var(--font-mono); font-size: 0.5625rem; font-weight: var(--fw-bold); letter-spacing: 0.02em; text-transform: uppercase; }
+@media (max-width: 639px) { .table-thumb-wrap { width: 36px; height: 36px; } .thumb-seal { width: 30px; height: 30px; top: -8px; left: -8px; } .thumb-seal > span { font-size: 0.5rem; } }
 .order-card { border: 2px solid var(--ink); border-radius: var(--radius); box-shadow: none; }
 .order-number { font-family: var(--font-mono); }
 .order-number-btn { font-family: var(--font-mono); }
