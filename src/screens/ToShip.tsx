@@ -285,6 +285,7 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
   const [previewProof, setPreviewProof] = useState<{ src: string; title: string } | null>(null)
   const [period, setPeriod] = useState<ProfitPeriod>(readPeriod)
   const consumedFocus = useRef<string | null>(null)
+  const pendingScroll = useRef<string | null>(null)
 
   function syncPeriod(patch: Record<string, string>) {
     const p = params()
@@ -311,11 +312,16 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
     setExpandedId(order.id)
     setTab(tabForOrderStatus(order.status))
     setOutcome('all')
-    setTimeout(() => {
-      const el = document.getElementById(`order-row-${order.id}`)
-      el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
-    }, 0)
+    pendingScroll.current = order.id
   }, [focusOrderId, data])
+
+  useEffect(() => {
+    const id = pendingScroll.current
+    if (!id) return
+    pendingScroll.current = null
+    const el = document.getElementById(`order-row-${id}`)
+    el?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+  }, [expandedId])
 
   if (!data) return <Loading />
   const { products, orders } = data
