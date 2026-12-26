@@ -13,14 +13,11 @@ import { PhotoPlaceholder } from '../components/ProductThumb'
 import { withFeedback } from '../lib/feedback'
 import { Loading } from './common'
 
-type OrderTab = 'needs' | 'transit' | 'delivered' | 'returns' | 'cancelled'
+type OrderTab = 'open' | 'history'
 
 const TABS: { value: OrderTab; label: string }[] = [
-  { value: 'needs', label: 'Needs action' },
-  { value: 'transit', label: 'In transit' },
-  { value: 'delivered', label: 'Delivered' },
-  { value: 'returns', label: 'Returns & losses' },
-  { value: 'cancelled', label: 'Cancelled' },
+  { value: 'open', label: 'Open' },
+  { value: 'history', label: 'History' },
 ]
 
 async function copyText(text: string) {
@@ -73,11 +70,7 @@ function stampText(order: Order): string | null {
 }
 
 function tabForOrderStatus(status: OrderStatus): OrderTab {
-  if (status === 'shipped') return 'transit'
-  if (status === 'delivered') return 'delivered'
-  if (status === 'cancelled') return 'cancelled'
-  if (status === 'returned' || status === 'lost') return 'returns'
-  return 'needs'
+  return status === 'to-ship' || status === 'shipped' ? 'open' : 'history'
 }
 
 function matchesQuery(order: Order, query: string): boolean {
@@ -249,7 +242,7 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
   focusOrderId?: string | null
 }) {
   const data = useData()
-  const [tab, setTab] = useState<OrderTab>('needs')
+  const [tab, setTab] = useState<OrderTab>('open')
   const [query, setQuery] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
   const [expandedId, setExpandedId] = useState<string | null>(null)
@@ -278,29 +271,31 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
       return overdueA - overdueB || a.createdAt - b.createdAt
     })
   const inTransit = orders.filter(o => o.status === 'shipped').sort((a, b) => (a.shippedAt ?? a.updatedAt) - (b.shippedAt ?? b.updatedAt))
-  const delivered = orders.filter(o => o.status === 'delivered')
-  const returnsLost = orders.filter(o => o.status === 'returned' || o.status === 'lost')
-  const cancelled = orders.filter(o => o.status === 'cancelled')
-  const openCount = needsAction.length + inTransit.length
+  const openOrders = [...needsAction, ...inTransit]
+  const historyOrders = orders
+    .filter(o => o.status === 'delivered' || o.status === 'returned' || o.status === 'lost' || o.status === 'cancelled')
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+  const openCount = openOrders.length
   const overdueCount = needsAction.filter(o => !o.paidAt && paymentDueAt(o) < now).length
 
   const byTab: Record<OrderTab, Order[]> = {
-    needs: needsAction,
-    transit: inTransit,
-    delivered,
-    returns: returnsLost,
-    cancelled,
+    open: openOrders,
+    history: historyOrders,
   }
-  const visible = byTab[tab].filter(o => matchesQuery(o, query))
+  // Search spans both views — an order is found even when its tab is not active.
+  const searching = query.trim().length > 0
+  const visible = (searching ? [...openOrders, ...historyOrders] : byTab[tab]).filter(o => matchesQuery(o, query))
+  const returnsLost = orders.filter(o => o.status === 'returned' || o.status === 'lost')
+  const deliveredCount = orders.filter(o => o.status === 'delivered').length
+  const cancelledCount = orders.filter(o => o.status === 'cancelled').length
   const refundedTotal = returnsLost.reduce((sum, o) => sum + (o.refund?.amount ?? 0), 0)
   const returnedCount = returnsLost.filter(o => o.status === 'returned').length
   const lostCount = returnsLost.filter(o => o.status === 'lost').length
-  const caption = tab === 'needs'
-    ? overdueCount > 0 ? `${overdueCount} overdue — oldest first` : 'Oldest first'
-    : tab === 'transit' ? 'Awaiting delivery confirmation'
-    : tab === 'delivered' ? 'All delivered orders'
-    : tab === 'returns' ? `Returned ${returnedCount} · Lost ${lostCount}${refundedTotal > 0 ? ` · Refunded ${formatMoney(refundedTotal)}` : ''}`
-    : 'Stock restored · ₱0 realized'
+  const caption = searching
+    ? 'All orders'
+    : tab === 'open'
+      ? overdueCount > 0 ? `${overdueCount} overdue — oldest first` : 'Needs action first, then in transit'
+      : `Delivered ${deliveredCount} · Returned ${returnedCount} · Lost ${lostCount} · Cancelled ${cancelledCount}${refundedTotal > 0 ? ` · Refunded ${formatMoney(refundedTotal)}` : ''}`
 
   async function run(order: Order, work: () => Promise<void>, message: string) {
     setBusyId(order.id)
@@ -362,7 +357,7 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
         onSaveTracking={saveTracking}
       />)}
     </ul> : <div className="inventory-empty">
-      <p className="empty">{query.trim() ? 'No matching orders.' : 'No orders in this category.'}</p>
+      <p className="empty">{query.trim() ? 'No matching orders.' : tab === 'open' ? 'No open orders.' : 'No orders in history.'}</p>
       {query.trim() && <Button variant="text" onClick={() => setQuery('')}>Clear search</Button>}
     </div>}
     <ImagePreview product={previewProduct} onClose={() => setPreviewProduct(null)} />

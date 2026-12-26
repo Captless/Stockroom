@@ -70,11 +70,11 @@ describe('ToShip', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('shows delivered items under Delivered tab and expands details inline', async () => {
+  it('shows delivered items under History tab and expands details inline', async () => {
     state.orders = [order({ status: 'delivered', deliveredAt: 9, paymentProof: 'data:image/jpeg;base64,saved' })]
     render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
     expect(screen.queryByRole('button', { name: 'View order #0001' })).toBeNull()
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Delivered/ })) })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /History/ })) })
     expect(screen.getAllByText(/Jacket/).length).toBeGreaterThan(0)
     expect(screen.getByText('#0001').tagName.toLowerCase()).not.toBe('button')
     const toggle = screen.getByRole('button', { name: 'Show details for order #0001' })
@@ -96,10 +96,9 @@ describe('ToShip', () => {
     expect(screen.queryByRole('button', { name: 'Cancel order' })).toBeNull()
   })
 
-  it('marks a shipped order delivered from the In transit tab', async () => {
+  it('marks a shipped order delivered from the Open view', async () => {
     state.orders = [order({ status: 'shipped', packedAt: 4, shippedAt: 5 })]
     render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /In transit/ })) })
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Mark order #0001 delivered' })) })
     expect(screen.getByRole('button', { name: 'Mark order #0001 delivered' }).textContent).toBe('Delivered')
     expect(markOrderDelivered).toHaveBeenCalledWith('o1')
@@ -129,7 +128,35 @@ describe('ToShip', () => {
   it('switches to the focused order tab', async () => {
     state.orders = [order({ status: 'delivered', deliveredAt: 9 })]
     render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} focusOrderId="o1" />)
-    expect(screen.getByText(/All delivered orders/)).toBeTruthy()
+    expect(screen.getByText(/Delivered 1 · Returned 0/)).toBeTruthy()
+  })
+
+  it('shows shipped and to-ship orders together in Open, and keeps delivered out', () => {
+    state.orders = [
+      order(),
+      order({ id: 'o2', number: 2, status: 'shipped', packedAt: 4, shippedAt: 5 }),
+      order({ id: 'o3', number: 3, status: 'delivered', deliveredAt: 9 }),
+    ]
+    render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
+    expect(screen.getByText('#0001')).toBeTruthy()
+    expect(screen.getByText('#0002')).toBeTruthy()
+    expect(screen.queryByText('#0003')).toBeNull()
+    expect(screen.getByRole('button', { name: /Open/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /History/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Needs action/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /In transit/ })).toBeNull()
+  })
+
+  it('finds orders in History via search while Open is active', async () => {
+    state.orders = [
+      order(),
+      order({ id: 'o2', number: 2, status: 'delivered', deliveredAt: 9, customer: '@done-buyer' }),
+    ]
+    render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
+    expect(screen.queryByText('#0002')).toBeNull()
+    await act(async () => { fireEvent.change(screen.getByLabelText('Search'), { target: { value: '@done-buyer' } }) })
+    expect(screen.getByText('#0002')).toBeTruthy()
+    expect(screen.queryByText('#0001')).toBeNull()
   })
 
   it('shows row captions with actual timestamps instead of relative age', () => {
