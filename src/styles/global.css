@@ -48,7 +48,7 @@ button { cursor: pointer; touch-action: manipulation; border: 0; background: non
 .nav a[aria-current="page"] { color: var(--accent); background: var(--surface); box-shadow: 0 1px 4px rgb(90 65 40 / 0.08); }
 
 @media (min-width: 720px) {
-  .settings-page { max-width: 760px; }
+  .settings-page { max-width: 640px; margin: 0 auto; width: 100%; }
 }
 
 @media (max-width: 719px) {
@@ -69,19 +69,19 @@ button { cursor: pointer; touch-action: manipulation; border: 0; background: non
   .product-card-body { padding: 8px; }
 }
 
-/* === Warehouse Ledger shell === */
-h1 { font-family: var(--font-serif); text-transform: uppercase; letter-spacing: 0.04em; }
-.app-bar { background: var(--green); color: var(--paper); border: 2px solid var(--ink); border-radius: var(--radius); padding: 10px 12px; box-shadow: none; }
-.app-brand { font-family: var(--font-serif); text-transform: uppercase; letter-spacing: 0.08em; color: var(--paper); }
-.nav { border: 0; border-radius: 0; padding: 0; gap: 6px; background: transparent; }
-.nav a, .nav button { color: var(--paper-dim); border-radius: 2px; text-transform: uppercase; letter-spacing: 0.05em; font-size: var(--fs-caption); }
-.nav a[aria-current="page"] { background: var(--paper); color: var(--green); box-shadow: none; }
-@media (pointer: fine) { .nav a:hover { color: var(--paper); } .nav a[aria-current="page"]:hover { color: var(--green); } }
-.page-head { border-bottom: 2px solid var(--ink); padding-bottom: 10px; }
+/* === Receipt Ledger shell === */
+h1 { font-family: var(--font-mono); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+.app-bar { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; box-shadow: none; }
+.app-brand { font-family: var(--font-mono); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text); }
+.nav { border: 0; border-radius: 0; padding: 0; gap: 4px; background: transparent; }
+.nav a, .nav button { color: var(--muted); border-radius: var(--radius); font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; font-size: var(--fs-caption); font-weight: 500; }
+.nav a[aria-current="page"] { background: var(--ink); color: var(--surface); box-shadow: none; }
+@media (pointer: fine) { .nav a:hover { color: var(--text); } .nav a[aria-current="page"]:hover { color: var(--surface); } }
+.page-head { border-bottom: 1px solid var(--line); padding-bottom: 10px; }
 @media (max-width: 719px) {
   .app { padding-bottom: calc(84px + env(safe-area-inset-bottom)); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-  .nav { background: var(--green); border: 0; border-top: 2px solid var(--ink); border-radius: 0; box-shadow: none; gap: 8px; padding: 10px var(--space) calc(10px + env(safe-area-inset-bottom)); }
+  .nav { background: var(--surface); border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; gap: 8px; padding: 10px var(--space) calc(10px + env(safe-area-inset-bottom)); }
   .nav a { border-radius: var(--radius); }
-  .nav a[aria-current="page"] { background: var(--paper); color: var(--green); }
+  .nav a[aria-current="page"] { background: var(--ink); color: var(--surface); }
 }
 .skip-link { border-radius: var(--radius); }
