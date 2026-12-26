@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useData } from '../data/useData'
 import { markOrderDelivered, markOrderPacked, markOrderShipped, updateOrderTracking } from '../data/repository'
-import { formatDate, formatMoney } from '../domain/money'
+import { formatDateTime, formatMoney } from '../domain/money'
 import { coverImage } from '../domain/inventory'
-import { actionAriaLabel, actionLabel, dueStamp, formatAge, isPaymentDone, nextOrderAction, orderNumber, orderRealizedProfit, orderStatusLabel, orderTotal, orderUnits, paymentDueAt, type OrderAction } from '../domain/orders'
+import { actionAriaLabel, actionLabel, dueStamp, isPaymentDone, nextOrderAction, orderNumber, orderRealizedProfit, orderStatusLabel, orderTotal, orderUnits, paymentDueAt, type OrderAction } from '../domain/orders'
 import type { Order, OrderStatus, Product } from '../domain/types'
 import { OrderRail } from '../components/OrderRail'
 import { Button } from '../components/ui'
@@ -111,20 +111,20 @@ function OrderRow({ order, products, busy, expanded, onAction, onPreviewProof, o
   const byId = useMemo(() => new Map(products.map(p => [p.id, p])), [products])
   const buyer = [order.customer, order.platform, order.contact].filter(Boolean).join(' · ')
   const stamp = stampText(order)
-  const timeline = [order.createdAt ? `Created ${formatDate(order.createdAt)}` : null,
-    order.packedAt ? `Packed ${formatDate(order.packedAt)}` : null,
-    order.shippedAt ? `Shipped ${formatDate(order.shippedAt)}` : null,
-    order.deliveredAt ? `Delivered ${formatDate(order.deliveredAt)}` : null,
-    order.cancelledAt ? `Cancelled ${formatDate(order.cancelledAt)}` : null]
+  const timeline = [order.createdAt ? `Created ${formatDateTime(order.createdAt)}` : null,
+    order.packedAt ? `Packed ${formatDateTime(order.packedAt)}` : null,
+    order.shippedAt ? `Shipped ${formatDateTime(order.shippedAt)}` : null,
+    order.deliveredAt ? `Delivered ${formatDateTime(order.deliveredAt)}` : null,
+    order.cancelledAt ? `Cancelled ${formatDateTime(order.cancelledAt)}` : null]
     .filter(Boolean).join(' · ')
   const overdue = stamp?.startsWith('Overdue') ?? false
   const issueLabel = order.status === 'delivered' ? 'Return / refund' : 'Handle issue'
   const showIssue = order.status === 'to-ship' || order.status === 'shipped' || order.status === 'delivered'
   const age = order.status === 'shipped'
-    ? `Shipped ${formatAge(order.shippedAt ?? order.updatedAt)} ago`
+    ? `Shipped ${formatDateTime(order.shippedAt ?? order.updatedAt)}`
     : order.status === 'to-ship'
-      ? `Open ${formatAge(order.createdAt)}`
-      : `Updated ${formatAge(order.updatedAt)} ago`
+      ? `Opened ${formatDateTime(order.createdAt)}`
+      : `Updated ${formatDateTime(order.updatedAt)}`
   const primary = order.items[0]?.title ?? 'Order'
   const more = order.items.length - 1
   const [trackingEdit, setTrackingEdit] = useState(false)
@@ -141,7 +141,7 @@ function OrderRow({ order, products, busy, expanded, onAction, onPreviewProof, o
         <div className="order-row-top">
           <span className="order-number">{orderNumber(order.number)}</span>
           <CopyBtn text={orderNumber(order.number)} />
-          {stamp && <span className={`order-status order-status--${order.status}${overdue ? ' order-status--overdue' : stamp.startsWith('Unpaid') ? ' order-status--unpaid' : ''}`}>{stamp}</span>}
+          {stamp && <span className={`order-status order-status--${order.status}${overdue ? ' order-status--overdue' : stamp.startsWith('Due') ? ' order-status--unpaid' : ''}`}>{stamp}</span>}
         </div>
         <p className="caption">{age}</p>
         {missing.length > 0 && <p className="caption order-row-missing">{missing.join(' · ')}</p>}
@@ -197,7 +197,7 @@ function OrderRow({ order, products, busy, expanded, onAction, onPreviewProof, o
               <div className="detail-row"><dt>Buyer</dt><dd>{order.customer || '—'}</dd></div>
               <div className="detail-row"><dt>Platform</dt><dd>{order.platform || '—'}</dd></div>
               <div className="detail-row"><dt>Contact</dt><dd>{order.contact || '—'}{order.contact ? <CopyBtn text={order.contact} /> : null}</dd></div>
-              <div className="detail-row"><dt>Payment</dt><dd>{isPaymentDone(order) ? `Paid${order.paidAt ? ` · ${formatDate(order.paidAt)}` : ''}` : (dueStamp(order) ?? 'Unpaid')}</dd></div>
+              <div className="detail-row"><dt>Payment</dt><dd>{isPaymentDone(order) ? `Paid${order.paidAt ? ` · ${formatDateTime(order.paidAt)}` : ''}` : (dueStamp(order) ?? 'Unpaid')}</dd></div>
               <div className="detail-row"><dt>Tracking</dt><dd>
                 {trackingEdit ? (
                   <span className="tracking-edit">
@@ -221,7 +221,7 @@ function OrderRow({ order, products, busy, expanded, onAction, onPreviewProof, o
                   : '—'}
               </dd></div>
               <div className="detail-row"><dt>Timeline</dt><dd>{timeline || '—'}</dd></div>
-              {order.status === 'to-ship' && !isPaymentDone(order) && order.paymentDueAt ? <div className="detail-row"><dt>Payment due</dt><dd>{formatDate(order.paymentDueAt)}</dd></div> : null}
+              {order.status === 'to-ship' && !isPaymentDone(order) && order.paymentDueAt ? <div className="detail-row"><dt>Payment due</dt><dd>{formatDateTime(order.paymentDueAt)}</dd></div> : null}
               {order.note ? <div className="detail-row"><dt>Note</dt><dd>{order.note}</dd></div> : null}
               {outcome ? (
                 <>

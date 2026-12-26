@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Order } from './types'
-import { actionAriaLabel, actionLabel, canCancelOrder, dueStamp, formatAge, nextOrderAction, orderNumber, orderProgress, orderProfit, orderRealizedProfit, orderStatusLabel, orderSteps, orderTotal, orderUnits } from './orders'
+import { actionAriaLabel, actionLabel, canCancelOrder, dueStamp, formatAge, nextOrderAction, orderNumber, orderProgress, orderProfit, orderRealizedProfit, orderStatusLabel, orderSteps, orderTotal, orderUnits, paymentDueAt } from './orders'
+import { formatDateTime } from './money'
 
 const order = (patch: Partial<Order> = {}): Order => ({
   id: 'o1',
@@ -76,10 +77,13 @@ describe('orders', () => {
 
   it('stamps unpaid and overdue orders by payment due date', () => {
     const now = 1_000_000_000
-    expect(dueStamp(order({ createdAt: now - 3_600_000, paidAt: undefined }), now)).toBe('Unpaid')
-    expect(dueStamp(order({ createdAt: now - 72 * 3_600_000, paidAt: undefined }), now)).toBe('Overdue 1d')
+    const unpaid = order({ createdAt: now - 3_600_000 })
+    expect(dueStamp(unpaid, now)).toBe(`Due ${formatDateTime(paymentDueAt(unpaid))}`)
+    const overdueOrder = order({ createdAt: now - 72 * 3_600_000 })
+    expect(dueStamp(overdueOrder, now)).toBe(`Overdue · due ${formatDateTime(paymentDueAt(overdueOrder))}`)
     expect(dueStamp(order({ createdAt: now - 72 * 3_600_000, paidAt: now - 3_600_000 }), now)).toBeNull()
-    expect(dueStamp(order({ createdAt: now - 72 * 3_600_000, paidAt: undefined, paymentDueAt: now + 3_600_000 }), now)).toBe('Unpaid')
+    const futureDue = order({ createdAt: now - 72 * 3_600_000, paymentDueAt: now + 3_600_000 })
+    expect(dueStamp(futureDue, now)).toBe(`Due ${formatDateTime(paymentDueAt(futureDue))}`)
   })
 
   it('computes realized profit by outcome', () => {

@@ -1,4 +1,5 @@
 import type { Order, OrderItem } from './types'
+import { formatDateTime } from './money'
 
 export const orderNumber = (n: number): string => `#${String(n).padStart(4, '0')}`
 
@@ -22,16 +23,10 @@ export const PAYMENT_WINDOW_MS = 48 * 3_600_000
 
 export const paymentDueAt = (order: Order): number => order.paymentDueAt ?? order.createdAt + PAYMENT_WINDOW_MS
 
-const fmtDuration = (ms: number): string => {
-  if (ms < 3_600_000) return `${Math.max(1, Math.floor(ms / 60_000))}m`
-  if (ms < 86_400_000) return `${Math.floor(ms / 3_600_000)}h`
-  return `${Math.floor(ms / 86_400_000)}d`
-}
-
 export function dueStamp(order: Order, now = Date.now()): string | null {
   if (isPaymentDone(order) || order.status !== 'to-ship' || order.deletedAt) return null
-  const remaining = paymentDueAt(order) - now
-  return remaining < 0 ? `Overdue ${fmtDuration(-remaining)}` : 'Unpaid'
+  const due = paymentDueAt(order)
+  return due < now ? `Overdue · due ${formatDateTime(due)}` : `Due ${formatDateTime(due)}`
 }
 
 export function keptQtyOf(order: Order, productId: string): number {

@@ -1,10 +1,12 @@
 const currency = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' })
-const date = new Intl.DateTimeFormat('en-PH', { year: 'numeric', month: 'short', day: 'numeric' })
+const date = new Intl.DateTimeFormat('en-US', { month: '2-digit', day: '2-digit', year: '2-digit' })
+const dateTime = new Intl.DateTimeFormat('en-US', { month: '2-digit', day: '2-digit', year: '2-digit', hour: 'numeric', minute: '2-digit', hour12: true })
 const month = new Intl.DateTimeFormat('en-PH', { year: 'numeric', month: 'long' })
 
 export const formatMoney = (centavos: number) => currency.format(centavos / 100)
 export const formatSignedMoney = (centavos: number) => `${centavos < 0 ? '-' : '+'}${formatMoney(Math.abs(centavos))}`
 export const formatDate = (ts: number) => date.format(ts)
+export const formatDateTime = (ts: number) => dateTime.format(ts)
 export const formatMonth = (ts: number) => month.format(ts)
 
 export function parseMoney(input: string): number | null {

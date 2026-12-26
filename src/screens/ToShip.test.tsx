@@ -132,6 +132,12 @@ describe('ToShip', () => {
     expect(screen.getByText(/All delivered orders/)).toBeTruthy()
   })
 
+  it('shows row captions with actual timestamps instead of relative age', () => {
+    state.orders = [order()]
+    render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
+    expect(screen.getByText(/^Opened \d{2}\/\d{2}\/\d{2}, \d{1,2}:\d{2} (AM|PM)$/)).toBeTruthy()
+  })
+
   it('shows the bulk item summary for multi-item orders', () => {
     state.orders = [order({ items: [
       { productId: 'p1', title: 'Jacket', qty: 2, salePrice: 15000, costPrice: 10000 },
