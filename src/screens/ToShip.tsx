@@ -233,11 +233,12 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
         <label htmlFor="orders-search">Search</label>
         <input id="orders-search" name="q" className="control" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search" />
       </div>
-      <div className="order-tabs" role="group" aria-label="Order category">
+      <div className="choice order-tabs" role="group" aria-label="Order category">
         {TABS.map(t => <button
           key={t.value}
           type="button"
           aria-pressed={tab === t.value}
+          className={tab === t.value ? 'is-active' : ''}
           onClick={() => setTab(t.value)}
         >
           {t.label}<span className="order-tab-count">{byTab[t.value].length}</span>
