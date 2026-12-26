@@ -320,6 +320,13 @@ button.order-item-thumb-btn:focus-visible { outline: 2px solid var(--accent); ou
 .choice.order-tabs::-webkit-scrollbar { display: none; }
 .choice.order-tabs button { display: inline-flex; align-items: center; gap: 7px; }
 .order-tab-count { font-family: var(--font-mono); font-size: 0.75rem; padding: 0 6px; border-radius: var(--radius-pill); background: var(--pill-bg); color: var(--ink); font-weight: var(--fw-bold); line-height: 1.6; }
+.order-row-item-count { margin: 0; }
+.order-row-item-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
+.order-item-chip { display: inline-flex; align-items: baseline; gap: 4px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--surface-soft); font-size: var(--fs-caption); color: var(--muted); }
+.order-item-chip-qty { font-family: var(--font-mono); }
+.order-row-missing { margin: 0; }
+.tracking-edit { display: grid; gap: 6px; justify-items: end; }
+.tracking-edit-actions { display: flex; gap: 8px; }
 .order-ledger { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 2px solid var(--ink); border-radius: var(--radius); overflow: hidden; }
 .order-row-wrap { border-bottom: 1px solid var(--line); }
 .order-row-wrap:last-child { border-bottom: 0; }

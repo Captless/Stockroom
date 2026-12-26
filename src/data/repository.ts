@@ -184,6 +184,13 @@ export async function updateOrderDetails(id: string, input: OrderDetailsInput) {
   })
 }
 
+// Set or clear the tracking number (clean: trims; empty clears).
+export async function updateOrderTracking(id: string, tracking?: string) {
+  const order = await db.orders.get(id)
+  if (!order || order.deletedAt) return
+  await db.orders.put({ ...order, tracking: clean(tracking), updatedAt: now() })
+}
+
 export async function extendPaymentDue(id: string) {
   const order = await db.orders.get(id)
   if (!order || order.deletedAt || order.status !== 'to-ship') return

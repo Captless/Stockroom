@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useData } from '../data/useData'
-import { markOrderDelivered, markOrderPacked, markOrderShipped } from '../data/repository'
+import { markOrderDelivered, markOrderPacked, markOrderShipped, updateOrderTracking } from '../data/repository'
 import { formatDate, formatMoney } from '../domain/money'
 import { coverImage } from '../domain/inventory'
-import { actionAriaLabel, actionLabel, dueStamp, formatAge, isPaymentDone, nextOrderAction, orderNumber, orderStatusLabel, orderTotal, orderUnits, paymentDueAt, type OrderAction } from '../domain/orders'
+import { actionAriaLabel, actionLabel, dueStamp, formatAge, isPaymentDone, nextOrderAction, orderNumber, orderRealizedProfit, orderStatusLabel, orderTotal, orderUnits, paymentDueAt, type OrderAction } from '../domain/orders'
 import type { Order, OrderStatus, Product } from '../domain/types'
+import { OrderRail } from '../components/OrderRail'
 import { Button } from '../components/ui'
 import { ImageLightbox } from '../components/ImageLightbox'
 import { ImagePreview } from '../components/ImagePreview'
@@ -21,6 +22,45 @@ const TABS: { value: OrderTab; label: string }[] = [
   { value: 'returns', label: 'Returns & losses' },
   { value: 'cancelled', label: 'Cancelled' },
 ]
+
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+  } catch {
+    const ta = document.createElement('textarea')
+    ta.value = text
+    ta.style.position = 'fixed'
+    ta.style.opacity = '0'
+    document.body.appendChild(ta)
+    ta.select()
+    document.execCommand('copy')
+    ta.remove()
+  }
+}
+
+function CopyBtn({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false)
+  return <button type="button" className="btn--text copy-btn" aria-label={`Copy ${text}`} onClick={async () => { await copyText(text); setCopied(true); setTimeout(() => setCopied(false), 1600) }}>{copied ? 'Copied' : 'Copy'}</button>
+}
+
+function orderOutcomeTotals(order: Order) {
+  let kept = 0
+  let restocked = 0
+  let writtenOff = 0
+  let lost = 0
+  for (const item of order.items) {
+    const outcome = order.returns?.find(r => r.productId === item.productId)
+    if (outcome) {
+      kept += outcome.keptQty
+      restocked += outcome.restockedQty
+      writtenOff += outcome.writtenOffQty
+      lost += outcome.lostQty
+    } else {
+      kept += item.qty
+    }
+  }
+  return { kept, restocked, writtenOff, lost }
+}
 
 function stampText(order: Order): string | null {
   if (order.status === 'delivered' || order.status === 'cancelled' || order.status === 'returned' || order.status === 'lost') {
@@ -55,7 +95,7 @@ function matchesQuery(order: Order, query: string): boolean {
   return q.split(/\s+/).every(part => haystack.includes(part))
 }
 
-function OrderRow({ order, products, busy, expanded, onAction, onPreviewProof, onPreviewProduct, onResolve, onToggle }: {
+function OrderRow({ order, products, busy, expanded, onAction, onPreviewProof, onPreviewProduct, onResolve, onToggle, onSaveTracking }: {
   order: Order
   products: Product[]
   busy: boolean
@@ -65,6 +105,7 @@ function OrderRow({ order, products, busy, expanded, onAction, onPreviewProof, o
   onPreviewProduct: (product: Product) => void
   onResolve: () => void
   onToggle: () => void
+  onSaveTracking: (order: Order, tracking: string) => void
 }) {
   const action = nextOrderAction(order)
   const byId = useMemo(() => new Map(products.map(p => [p.id, p])), [products])
@@ -80,19 +121,35 @@ function OrderRow({ order, products, busy, expanded, onAction, onPreviewProof, o
       : `Updated ${formatAge(order.updatedAt)} ago`
   const primary = order.items[0]?.title ?? 'Order'
   const more = order.items.length - 1
+  const [trackingEdit, setTrackingEdit] = useState(false)
+  const [trackingDraft, setTrackingDraft] = useState(order.tracking ?? '')
+  const missing: string[] = []
+  if (!order.contact) missing.push('No contact')
+  if (order.status === 'shipped' && !order.tracking) missing.push('No tracking')
+  if (isPaymentDone(order) && !order.paymentProof) missing.push('No proof')
+  const outcome = (order.status === 'returned' || order.status === 'lost') ? orderOutcomeTotals(order) : null
   const panelId = `order-panel-${order.id}`
   return <li className={`order-row-wrap${overdue ? ' is-overdue' : ''}`}>
     <div className="order-row">
       <div className="order-row-main">
         <div className="order-row-top">
           <span className="order-number">{orderNumber(order.number)}</span>
+          <CopyBtn text={orderNumber(order.number)} />
           {stamp && <span className={`order-status order-status--${order.status}${overdue ? ' order-status--overdue' : stamp.startsWith('Unpaid') ? ' order-status--unpaid' : ''}`}>{stamp}</span>}
         </div>
         <p className="caption">{age}</p>
+        {missing.length > 0 && <p className="caption order-row-missing">{missing.join(' · ')}</p>}
       </div>
       <div className="order-row-buyer">
         <p className="order-primary truncate">{primary}{more > 0 ? <span className="caption"> +{more} more</span> : ''}</p>
         <p className="caption truncate">{buyer || 'No buyer details'} · {orderUnits(order)} item{orderUnits(order) === 1 ? '' : 's'}</p>
+        {order.items.length > 1 && <p className="caption order-row-item-count">{order.items.length} items · {order.items.length} SKUs</p>}
+        {order.items.length > 1 && (
+          <p className="caption order-row-item-chips">
+            {order.items.slice(0, 2).map(item => <span key={item.productId} className="order-item-chip"><span className="order-item-chip-qty">{item.qty} ×</span> {item.title}</span>)}
+            {more > 0 ? <span className="caption"> +{more} more</span> : ''}
+          </p>
+        )}
       </div>
       <div className="order-row-total">
         <strong>{formatMoney(orderTotal(order))}</strong>
@@ -129,17 +186,52 @@ function OrderRow({ order, products, busy, expanded, onAction, onPreviewProof, o
           </section>
           <section className="order-details-block">
             <h3>Details</h3>
+            {expanded && <OrderRail order={order} />}
             <dl className="detail-list">
               <div className="detail-row"><dt>Buyer</dt><dd>{order.customer || '—'}</dd></div>
               <div className="detail-row"><dt>Platform</dt><dd>{order.platform || '—'}</dd></div>
-              <div className="detail-row"><dt>Contact</dt><dd>{order.contact || '—'}</dd></div>
+              <div className="detail-row"><dt>Contact</dt><dd>{order.contact || '—'}{order.contact ? <CopyBtn text={order.contact} /> : null}</dd></div>
               <div className="detail-row"><dt>Payment</dt><dd>{isPaymentDone(order) ? `Paid${order.paidAt ? ` · ${formatDate(order.paidAt)}` : ''}` : (dueStamp(order) ?? 'Unpaid')}</dd></div>
-              <div className="detail-row"><dt>Tracking</dt><dd>{order.tracking || '—'}</dd></div>
+              <div className="detail-row"><dt>Tracking</dt><dd>
+                {trackingEdit ? (
+                  <span className="tracking-edit">
+                    <input className="control" value={trackingDraft} onChange={e => setTrackingDraft(e.target.value)} aria-label={`Tracking for order ${orderNumber(order.number)}`} />
+                    <span className="tracking-edit-actions">
+                      <Button variant="text" onClick={() => { onSaveTracking(order, trackingDraft); setTrackingEdit(false) }}>Save</Button>
+                      <Button variant="text" onClick={() => { setTrackingEdit(false); setTrackingDraft(order.tracking ?? '') }}>Cancel</Button>
+                    </span>
+                  </span>
+                ) : (
+                  <>
+                    {order.tracking || '—'}
+                    {!order.tracking && <button type="button" className="btn--text" onClick={() => { setTrackingEdit(true); setTrackingDraft('') }}>Add tracking</button>}
+                    {order.tracking && <CopyBtn text={order.tracking} />}
+                  </>
+                )}
+              </dd></div>
               <div className="detail-row"><dt>Proof of payment</dt><dd>
                 {order.paymentProof
                   ? <button type="button" className="order-proof-thumb order-proof-thumb--lg" onClick={() => onPreviewProof(order.paymentProof!, `Payment proof · ${orderNumber(order.number)}`)} aria-label={`Preview payment proof for order ${orderNumber(order.number)}`}><img src={order.paymentProof} alt="Payment proof" width={56} height={56} /></button>
                   : '—'}
               </dd></div>
+              <div className="detail-row"><dt>Created</dt><dd>{formatDate(order.createdAt)}</dd></div>
+              {order.packedAt ? <div className="detail-row"><dt>Packed</dt><dd>{formatDate(order.packedAt)}</dd></div> : null}
+              {order.shippedAt ? <div className="detail-row"><dt>Shipped</dt><dd>{formatDate(order.shippedAt)}</dd></div> : null}
+              {order.deliveredAt ? <div className="detail-row"><dt>Delivered</dt><dd>{formatDate(order.deliveredAt)}</dd></div> : null}
+              {order.cancelledAt ? <div className="detail-row"><dt>Cancelled</dt><dd>{formatDate(order.cancelledAt)}</dd></div> : null}
+              {order.status === 'to-ship' && !isPaymentDone(order) && order.paymentDueAt ? <div className="detail-row"><dt>Payment due</dt><dd>{formatDate(order.paymentDueAt)}</dd></div> : null}
+              {order.note ? <div className="detail-row"><dt>Note</dt><dd>{order.note}</dd></div> : null}
+              {outcome ? (
+                <>
+                  <div className="detail-row"><dt>Kept</dt><dd>{outcome.kept} units</dd></div>
+                  <div className="detail-row"><dt>Restocked</dt><dd>{outcome.restocked} units</dd></div>
+                  <div className="detail-row"><dt>Written off</dt><dd>{outcome.writtenOff} units</dd></div>
+                  <div className="detail-row"><dt>Lost</dt><dd>{outcome.lost} units</dd></div>
+                  <div className="detail-row"><dt>Realized</dt><dd>{formatMoney(orderRealizedProfit(order))}</dd></div>
+                </>
+              ) : null}
+              {order.refund ? <div className="detail-row"><dt>Refund</dt><dd>{formatMoney(order.refund.amount)}{order.refund.method ? ` · ${order.refund.method}` : ''}</dd></div> : null}
+              {order.resolution ? <div className="detail-row"><dt>Reason</dt><dd>{order.resolution.reason}{order.resolution.note ? ` · ${order.resolution.note}` : ''}</dd></div> : null}
             </dl>
           </section>
         </div>
@@ -199,11 +291,13 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
   }
   const visible = byTab[tab].filter(o => matchesQuery(o, query))
   const refundedTotal = returnsLost.reduce((sum, o) => sum + (o.refund?.amount ?? 0), 0)
+  const returnedCount = returnsLost.filter(o => o.status === 'returned').length
+  const lostCount = returnsLost.filter(o => o.status === 'lost').length
   const caption = tab === 'needs'
     ? overdueCount > 0 ? `${overdueCount} overdue — oldest first` : 'Oldest first'
     : tab === 'transit' ? 'Awaiting delivery confirmation'
     : tab === 'delivered' ? 'All delivered orders'
-    : tab === 'returns' ? `Refunded ${formatMoney(refundedTotal)}`
+    : tab === 'returns' ? `Returned ${returnedCount} · Lost ${lostCount}${refundedTotal > 0 ? ` · Refunded ${formatMoney(refundedTotal)}` : ''}`
     : 'Stock restored · ₱0 realized'
 
   async function run(order: Order, work: () => Promise<void>, message: string) {
@@ -216,6 +310,10 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
     } finally {
       setBusyId(null)
     }
+  }
+
+  function saveTracking(order: Order, tracking: string) {
+    void run(order, () => updateOrderTracking(order.id, tracking), `Order ${orderNumber(order.number)} tracking saved…`)
   }
 
   function handleAction(order: Order, action: Exclude<OrderAction, null>) {
@@ -259,6 +357,7 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
         onPreviewProduct={setPreviewProduct}
         onResolve={() => onResolveOrder(order)}
         onToggle={() => setExpandedId(id => id === order.id ? null : order.id)}
+        onSaveTracking={saveTracking}
       />)}
     </ul> : <div className="inventory-empty">
       <p className="empty">{query.trim() ? 'No matching orders.' : 'No orders in this category.'}</p>

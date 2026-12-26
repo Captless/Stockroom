@@ -1,7 +1,7 @@
 ﻿import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { ToShip } from './ToShip'
-import { markOrderDelivered, markOrderPacked, markOrderShipped } from '../data/repository'
+import { markOrderDelivered, markOrderPacked, markOrderShipped, updateOrderTracking } from '../data/repository'
 import type { Order, Product } from '../domain/types'
 
 const state = vi.hoisted(() => ({ orders: [] as Order[], products: [] as Product[] }))
@@ -14,6 +14,7 @@ vi.mock('../data/repository', () => ({
   markOrderDelivered: vi.fn(async () => {}),
   markOrderPacked: vi.fn(async () => {}),
   markOrderShipped: vi.fn(async () => {}),
+  updateOrderTracking: vi.fn(async () => {}),
 }))
 vi.mock('../domain/photo', () => ({ readProofImage: vi.fn(async () => 'data:image/jpeg;base64,proof') }))
 vi.mock('../lib/feedback', () => ({ withFeedback: async (work: () => Promise<unknown>) => work() }))
@@ -80,7 +81,7 @@ describe('ToShip', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     await act(async () => { fireEvent.click(toggle) })
     expect(screen.getByRole('button', { name: 'Hide details for order #0001' }).getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByText('Payment')).toBeTruthy()
+    expect(screen.getAllByText('Payment').length).toBeGreaterThan(0)
     expect(screen.getByText('Proof of payment')).toBeTruthy()
     expect(screen.queryByText('Note')).toBeNull()
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Preview payment proof for order #0001' })) })
@@ -129,5 +130,36 @@ describe('ToShip', () => {
     state.orders = [order({ status: 'delivered', deliveredAt: 9 })]
     render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} focusOrderId="o1" />)
     expect(screen.getByText(/All delivered orders/)).toBeTruthy()
+  })
+
+  it('shows the bulk item summary for multi-item orders', () => {
+    state.orders = [order({ items: [
+      { productId: 'p1', title: 'Jacket', qty: 2, salePrice: 15000, costPrice: 10000 },
+      { productId: 'p2', title: 'Cap', qty: 1, salePrice: 5000, costPrice: 2000 },
+      { productId: 'p3', title: 'Socks', qty: 4, salePrice: 1000, costPrice: 500 },
+    ] })]
+    render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
+    expect(screen.getByText('3 items · 3 SKUs')).toBeTruthy()
+    expect(screen.getByText('2 ×')).toBeTruthy()
+    expect(screen.getAllByText('Cap').length).toBeGreaterThan(0)
+  })
+
+  it('shows the order note in the expanded details', async () => {
+    state.orders = [order({ note: 'Call in the morning' })]
+    render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Show details for order #0001' })) })
+    expect(screen.getByText('Note')).toBeTruthy()
+    expect(screen.getByText('Call in the morning')).toBeTruthy()
+  })
+
+  it('adds tracking to an order via the inline form', async () => {
+    state.orders = [order()]
+    render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Show details for order #0001' })) })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Add tracking' })) })
+    const input = screen.getByLabelText('Tracking for order #0001')
+    await act(async () => { fireEvent.change(input, { target: { value: 'ABC-123' } }) })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })) })
+    expect(updateOrderTracking).toHaveBeenCalledWith('o1', 'ABC-123')
   })
 })
