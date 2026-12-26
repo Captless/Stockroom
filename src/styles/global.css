@@ -24,7 +24,6 @@ button { cursor: pointer; touch-action: manipulation; border: 0; background: non
 .list-section { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; margin-top: 22px; }
 .list-heading { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-left: 2px; margin-bottom: 10px; }
 .surface { flex: 0 0 auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; display: grid; gap: 10px; }
-.surface--filters { gap: 14px; }
 .caption { color: var(--muted); font-size: var(--fs-caption); }
 .error { color: var(--danger); font-size: var(--fs-caption); }
 .positive, .saved { color: var(--saved); }
@@ -49,8 +48,6 @@ button { cursor: pointer; touch-action: manipulation; border: 0; background: non
 .nav a[aria-current="page"] { color: var(--accent); background: var(--surface); box-shadow: 0 1px 4px rgb(90 65 40 / 0.08); }
 
 @media (min-width: 720px) {
-  .surface--filters { grid-template-columns: minmax(180px, 1fr) auto auto; align-items: end; gap: 16px; }
-  .inventory-meta { align-self: end; padding-bottom: 12px; white-space: nowrap; }
   .settings-page { max-width: 760px; }
 }
 

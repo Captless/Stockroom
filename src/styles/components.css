@@ -97,7 +97,6 @@ textarea.control { min-height: 92px; resize: vertical; }
 .preview-next { right: 10px; }
 @media (pointer: fine) { .preview-nav:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); } }
 
-.inventory-meta { padding-left: 2px; }
 @media (min-width: 720px) { .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
 @media (min-width: 1100px) { .product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .product-name { font-size: var(--fs-body); min-width: 0; }

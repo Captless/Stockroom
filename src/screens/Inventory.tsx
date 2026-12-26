@@ -107,8 +107,6 @@ export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void
   const inStock = visible.filter(p => !isSold(p))
   const soldOut = visible.filter(isSold).sort((a, b) => lastSaleAt(b) - lastSaleAt(a))
   const rows = [...inStock, ...soldOut]
-  const activeCount = products.filter(p => !isSold(p)).length
-  const soldCount = products.length - activeCount
   const hasFilters = !!query.trim()
   const empty = products.length === 0
     ? 'No products yet. Add one with + Product.'
@@ -178,12 +176,9 @@ export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void
       <p className="caption" aria-live="polite">{periodLabel} realized profit <strong className={`profit-amount tabular${profit > 0 ? ' positive' : profit < 0 ? ' negative' : ''}`}>{profit > 0 ? '+' : profit < 0 ? '-' : ''}{formatMoney(Math.abs(profit))}</strong></p>
       <Choice<ProfitPeriod> label="Profit period" value={period} options={profitOptions} onChange={changePeriod} />
     </div>
-    <div className="surface surface--filters">
-      <div className="field">
-        <label htmlFor="inv-search">Search</label>
-        <input id="inv-search" name="q" className="control" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search" />
-      </div>
-      <p className="caption inventory-meta" aria-live="polite">{activeCount} in stock · {soldCount} sold</p>
+    <div className="field">
+      <label htmlFor="inv-search">Search</label>
+      <input id="inv-search" name="q" className="control" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search" />
     </div>
     <section className="list-section">
       <div className="list-heading">
