@@ -79,10 +79,7 @@ textarea.control { min-height: 92px; resize: vertical; }
 .sell-summary strong { color: var(--text); font-size: var(--fs-strong); }
 .sell-note { color: var(--muted); }
 
-.search-wrap { position: relative; }
-.search-wrap .control { padding-right: 44px; }
-.search-clear { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border-radius: 8px; color: var(--muted); font-size: 1.25rem; line-height: 1; display: grid; place-items: center; }
-.search-clear:hover { color: var(--accent); }
+
 .inventory-empty { display: grid; gap: 10px; justify-items: start; }
 
 .profit-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 12px; }

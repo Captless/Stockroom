@@ -179,12 +179,9 @@ export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void
       <Choice<ProfitPeriod> label="Profit period" value={period} options={profitOptions} onChange={changePeriod} />
     </div>
     <div className="surface surface--filters">
-      <div className="field search-field">
+      <div className="field">
         <label htmlFor="inv-search">Search</label>
-        <div className="search-wrap">
-          <input id="inv-search" name="q" className="control" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search" />
-          {query && <button type="button" className="search-clear" onClick={() => setQuery('')} aria-label="Clear search">×</button>}
-        </div>
+        <input id="inv-search" name="q" className="control" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search" />
       </div>
       <p className="caption inventory-meta" aria-live="polite">{activeCount} in stock · {soldCount} sold</p>
     </div>
