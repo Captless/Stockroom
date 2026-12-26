@@ -122,7 +122,7 @@ function OrderRow({ order, products, busy, expanded, onAction, onPreviewProof, o
     order.shippedAt ? `Shipped ${formatDateTime(order.shippedAt)}` : null,
     order.deliveredAt ? `Delivered ${formatDateTime(order.deliveredAt)}` : null,
     order.cancelledAt ? `Cancelled ${formatDateTime(order.cancelledAt)}` : null]
-    .filter(Boolean).join(' · ')
+    .filter(Boolean)
   const overdue = stamp?.startsWith('Overdue') ?? false
   const issueLabel = order.status === 'delivered' ? 'Return / refund' : 'Handle issue'
   const showIssue = order.status === 'to-ship' || order.status === 'shipped' || order.status === 'delivered'
@@ -240,7 +240,7 @@ function OrderRow({ order, products, busy, expanded, onAction, onPreviewProof, o
                   ? <button type="button" className="order-proof-thumb order-proof-thumb--lg" onClick={() => onPreviewProof(order.paymentProof!, `Payment proof · ${orderNumber(order.number)}`)} aria-label={`Preview payment proof for order ${orderNumber(order.number)}`}><img src={order.paymentProof} alt="Payment proof" width={56} height={56} /></button>
                   : '—'}
               </dd></div>
-              <div className="detail-row"><dt>Timeline</dt><dd>{timeline || '—'}</dd></div>
+              <div className="detail-row"><dt>Timeline</dt><dd>{timeline.length > 0 ? timeline.map((t, i) => <p key={i} className="timeline-entry">{t}</p>) : '—'}</dd></div>
               {order.status === 'to-ship' && !isPaymentDone(order) && order.paymentDueAt ? <div className="detail-row"><dt>Payment due</dt><dd>{formatDateTime(order.paymentDueAt)}</dd></div> : null}
               {order.note ? <div className="detail-row"><dt>Note</dt><dd>{order.note}</dd></div> : null}
               {outcome ? (

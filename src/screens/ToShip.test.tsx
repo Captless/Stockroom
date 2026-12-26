@@ -193,6 +193,23 @@ describe('ToShip', () => {
     expect(screen.getByText('₱300.00')).toBeTruthy()
   })
 
+  it('shows timeline entries on separate lines in expanded details', async () => {
+    state.orders = [order({
+      createdAt: Date.now() - 3_600_000,
+      packedAt: Date.now() - 3_500_000,
+      shippedAt: Date.now() - 3_400_000,
+      deliveredAt: Date.now() - 3_300_000,
+      status: 'delivered',
+    })]
+    render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /History/ })) })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Show details for order #0001' })) })
+    expect(screen.getByText(/^Created \d{2}\/\d{2}\/\d{2}/)).toBeTruthy()
+    expect(screen.getByText(/^Packed \d{2}\/\d{2}\/\d{2}/)).toBeTruthy()
+    expect(screen.getByText(/^Shipped \d{2}\/\d{2}\/\d{2}/)).toBeTruthy()
+    expect(screen.getByText(/^Delivered \d{2}\/\d{2}\/\d{2}/)).toBeTruthy()
+  })
+
   it('shows the order note in the expanded details', async () => {
     state.orders = [order({ note: 'Call in the morning' })]
     render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
