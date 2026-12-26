@@ -178,8 +178,9 @@ function OrderRow({ order, products, busy, expanded, onAction, onPreviewProof, o
                 <tr role="row">
                   <th scope="col" role="columnheader" className="sr-only">Photo</th>
                   <th scope="col" role="columnheader">Item</th>
-                  <th scope="col" role="columnheader" className="num">Price</th>
-                  <th scope="col" role="columnheader" className="num">Total</th>
+                  <th scope="col" role="columnheader" className="num col-qty">Qty</th>
+                  <th scope="col" role="columnheader" className="num col-unit">Price</th>
+                  <th scope="col" role="columnheader" className="num col-line-total">Total</th>
                 </tr>
               </thead>
               <tbody role="rowgroup">
@@ -196,12 +197,13 @@ function OrderRow({ order, products, busy, expanded, onAction, onPreviewProof, o
                       <p className="order-item-title">{item.title}</p>
                       <p className="caption order-item-stock">Stock {stock}</p>
                     </td>
+                    <td role="cell" className="num col-qty">{item.qty}</td>
                     <td role="cell" className="num col-unit">{formatMoney(item.salePrice)}</td>
                     <td role="cell" className="num col-line-total">{formatMoney(item.qty * item.salePrice)}</td>
                   </tr>
                 })}
                 <tr role="row" className="order-items-total-row">
-                  <td role="cell" colSpan={2} className="total-label">Total · {order.items.reduce((s, i) => s + i.qty, 0)} unit{order.items.reduce((s, i) => s + i.qty, 0) === 1 ? '' : 's'}</td>
+                  <td role="cell" colSpan={3} className="total-label">Total · {order.items.reduce((s, i) => s + i.qty, 0)} unit{order.items.reduce((s, i) => s + i.qty, 0) === 1 ? '' : 's'}</td>
                   <td role="cell" className="num" aria-hidden="true" />
                   <td role="cell" className="num col-total">{formatMoney(orderTotal(order))}</td>
                 </tr>

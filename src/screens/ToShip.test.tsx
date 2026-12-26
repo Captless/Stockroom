@@ -188,6 +188,7 @@ describe('ToShip', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Show details for order #0001' })) })
     expect(screen.getAllByText('Jacket').length).toBeGreaterThan(0)
     expect(screen.getByText('Stock 5')).toBeTruthy()
+    expect(screen.getAllByText('2').length).toBeGreaterThan(0)
     expect(screen.getByText('₱150.00')).toBeTruthy()
     expect(screen.getByText('₱300.00')).toBeTruthy()
   })
