@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useData } from '../data/useData'
 import { markOrderDelivered, markOrderPacked, markOrderShipped, updateOrderTracking } from '../data/repository'
-import { formatDateTime, formatMoney, formatSignedMoney } from '../domain/money'
+import { formatDate, formatDateTime, formatMoney, formatSignedMoney, formatTime } from '../domain/money'
 import { coverImage, periodProfit, periodStart, type ProfitPeriod } from '../domain/inventory'
 import { actionAriaLabel, actionLabel, dueStamp, isPaymentDone, nextOrderAction, orderNumber, orderRealizedProfit, orderStatusLabel, orderTotal, orderUnits, paymentDueAt, type OrderAction } from '../domain/orders'
 import type { Order, OrderStatus, Product } from '../domain/types'
@@ -126,11 +126,10 @@ function OrderRow({ order, products, busy, expanded, onAction, onPreviewProof, o
   const overdue = stamp?.startsWith('Overdue') ?? false
   const issueLabel = order.status === 'delivered' ? 'Return / refund' : 'Handle issue'
   const showIssue = order.status === 'to-ship' || order.status === 'shipped' || order.status === 'delivered'
-  const age = order.status === 'shipped'
-    ? `Shipped ${formatDateTime(order.shippedAt ?? order.updatedAt)}`
-    : order.status === 'to-ship'
-      ? `Opened ${formatDateTime(order.createdAt)}`
-      : `Updated ${formatDateTime(order.updatedAt)}`
+  const ageLabel = order.status === 'shipped' ? 'Shipped' : order.status === 'to-ship' ? 'Opened' : 'Updated'
+  const ageTs = order.status === 'shipped' ? order.shippedAt ?? order.updatedAt : order.status === 'to-ship' ? order.createdAt : order.updatedAt
+  const ageDate = formatDate(ageTs)
+  const ageTime = formatTime(ageTs)
   const primary = order.items[0]?.title ?? 'Order'
   const more = order.items.length - 1
   const [trackingEdit, setTrackingEdit] = useState(false)
@@ -149,19 +148,14 @@ function OrderRow({ order, products, busy, expanded, onAction, onPreviewProof, o
           <CopyBtn text={orderNumber(order.number)} />
           {stamp && <span className={`order-status order-status--${order.status}${overdue ? ' order-status--overdue' : stamp.startsWith('Due') ? ' order-status--unpaid' : ''}`}>{stamp}</span>}
         </div>
-        <p className="caption">{age}</p>
+        <p className="caption">{ageLabel} {ageDate}</p>
+        <p className="caption order-row-time">{ageTime}</p>
         {missing.length > 0 && <p className="caption order-row-missing">{missing.join(' · ')}</p>}
       </div>
       <div className="order-row-buyer">
         <p className="order-primary truncate">{primary}{more > 0 ? <span className="caption"> +{more} more</span> : ''}</p>
         <p className="caption truncate">{buyer || 'No buyer details'} · {orderUnits(order)} item{orderUnits(order) === 1 ? '' : 's'}</p>
         {order.items.length > 1 && <p className="caption order-row-item-count">{order.items.length} items · {order.items.length} SKUs</p>}
-        {order.items.length > 1 && (
-          <p className="caption order-row-item-chips">
-            {order.items.slice(0, 2).map(item => <span key={item.productId} className="order-item-chip"><span className="order-item-chip-qty">{item.qty} ×</span> {item.title}</span>)}
-            {more > 0 ? <span className="caption"> +{more} more</span> : ''}
-          </p>
-        )}
       </div>
       <div className="order-row-total">
         <strong>{formatMoney(orderTotal(order))}</strong>

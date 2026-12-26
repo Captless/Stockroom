@@ -163,7 +163,8 @@ describe('ToShip', () => {
   it('shows row captions with actual timestamps instead of relative age', () => {
     state.orders = [order()]
     render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
-    expect(screen.getByText(/^Opened \d{2}\/\d{2}\/\d{2}, \d{1,2}:\d{2} (AM|PM)$/)).toBeTruthy()
+    expect(screen.getByText(/^Opened \d{2}\/\d{2}\/\d{2}$/)).toBeTruthy()
+    expect(screen.getByText(/^\d{1,2}:\d{2} (AM|PM)$/)).toBeTruthy()
   })
 
   it('shows the bulk item summary for multi-item orders', () => {
@@ -174,8 +175,7 @@ describe('ToShip', () => {
     ] })]
     render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
     expect(screen.getByText('3 items · 3 SKUs')).toBeTruthy()
-    expect(screen.getByText('2 ×')).toBeTruthy()
-    expect(screen.getAllByText('Cap').length).toBeGreaterThan(0)
+    expect(screen.queryByText('2 ×')).toBeNull()
   })
 
   it('shows the order note in the expanded details', async () => {
