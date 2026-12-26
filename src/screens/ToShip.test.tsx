@@ -128,7 +128,8 @@ describe('ToShip', () => {
   it('switches to the focused order tab', async () => {
     state.orders = [order({ status: 'delivered', deliveredAt: 9 })]
     render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} focusOrderId="o1" />)
-    expect(screen.getByText(/Delivered 1 · Returned 0/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^All\s*1$/ }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByText('#0001')).toBeTruthy()
   })
 
   it('shows shipped and to-ship orders together in Open, and keeps delivered out', () => {
@@ -200,6 +201,20 @@ describe('ToShip', () => {
     state.orders = [order({ paidAt: undefined })]
     render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
     expect(screen.getByRole('button', { name: 'Add payment for order #0001' }).className).toContain('btn--order-action--payment')
+  })
+
+  it('filters history by outcome', async () => {
+    state.orders = [
+      order({ status: 'delivered', deliveredAt: 9 }),
+      order({ id: 'o2', number: 2, status: 'cancelled', cancelledAt: 9, customer: '@canc' }),
+    ]
+    render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /History/ })) })
+    expect(screen.getByText('#0001')).toBeTruthy()
+    expect(screen.getByText('#0002')).toBeTruthy()
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Cancelled/ })) })
+    expect(screen.queryByText('#0001')).toBeNull()
+    expect(screen.getByText('#0002')).toBeTruthy()
   })
 
   it('shows realized profit for the selected period in the toolbar caption', async () => {

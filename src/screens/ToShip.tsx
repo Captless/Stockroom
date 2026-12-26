@@ -14,6 +14,7 @@ import { withFeedback } from '../lib/feedback'
 import { Loading } from './common'
 
 type OrderTab = 'open' | 'history'
+type OutcomeFilter = 'all' | 'delivered' | 'returned' | 'lost' | 'cancelled'
 
 const TABS: { value: OrderTab; label: string }[] = [
   { value: 'open', label: 'Open' },
@@ -255,6 +256,12 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
 }) {
   const data = useData()
   const [tab, setTab] = useState<OrderTab>('open')
+  const [outcome, setOutcome] = useState<OutcomeFilter>('all')
+
+  function selectTab(value: OrderTab) {
+    setTab(value)
+    setOutcome('all')
+  }
   const [query, setQuery] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
   const [expandedId, setExpandedId] = useState<string | null>(null)
@@ -287,6 +294,7 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
     if (!order) return
     setExpandedId(order.id)
     setTab(tabForOrderStatus(order.status))
+    setOutcome('all')
   }, [focusOrderId, data])
 
   if (!data) return <Loading />
@@ -314,18 +322,26 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
   }
   // Search spans both views — an order is found even when its tab is not active.
   const searching = query.trim().length > 0
-  const visible = (searching ? [...openOrders, ...historyOrders] : byTab[tab]).filter(o => matchesQuery(o, query))
+  const filteredHistory = outcome === 'all' ? historyOrders : historyOrders.filter(o => o.status === outcome)
+  const visible = (searching ? [...openOrders, ...historyOrders] : tab === 'history' ? filteredHistory : openOrders).filter(o => matchesQuery(o, query))
   const returnsLost = orders.filter(o => o.status === 'returned' || o.status === 'lost')
   const deliveredCount = orders.filter(o => o.status === 'delivered').length
   const cancelledCount = orders.filter(o => o.status === 'cancelled').length
   const refundedTotal = returnsLost.reduce((sum, o) => sum + (o.refund?.amount ?? 0), 0)
   const returnedCount = returnsLost.filter(o => o.status === 'returned').length
   const lostCount = returnsLost.filter(o => o.status === 'lost').length
+  const outcomes: { value: OutcomeFilter; label: string; count: number }[] = [
+    { value: 'all', label: 'All', count: historyOrders.length },
+    { value: 'delivered', label: 'Delivered', count: deliveredCount },
+    { value: 'returned', label: 'Returned', count: returnedCount },
+    { value: 'lost', label: 'Lost', count: lostCount },
+    { value: 'cancelled', label: 'Cancelled', count: cancelledCount },
+  ]
   const context = searching
     ? `${visible.length} matching`
     : tab === 'open'
       ? overdueCount > 0 ? `${overdueCount} overdue` : null
-      : `Delivered ${deliveredCount} · Returned ${returnedCount} · Lost ${lostCount} · Cancelled ${cancelledCount}${refundedTotal > 0 ? ` · Refunded ${formatMoney(refundedTotal)}` : ''}`
+      : refundedTotal > 0 ? `Refunded ${formatMoney(refundedTotal)}` : null
   const keptRefundsInPeriod = orders
     .filter(o => o.status === 'delivered' && o.refund?.refundedAt != null && o.refund.refundedAt >= periodStart(period, now) && o.refund.refundedAt <= now)
     .reduce((sum, o) => sum + (o.refund?.amount ?? 0), 0)
@@ -369,12 +385,25 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
             type="button"
             aria-pressed={tab === t.value}
             className={tab === t.value ? 'is-active' : ''}
-            onClick={() => setTab(t.value)}
+            onClick={() => selectTab(t.value)}
           >
             {t.label}<span className="order-tab-count">{byTab[t.value].length}</span>
           </button>)}
         </div>
       </div>
+      {tab === 'history' && !searching && (
+        <div className="choice order-tabs" role="group" aria-label="History outcome">
+          {outcomes.map(o => <button
+            key={o.value}
+            type="button"
+            aria-pressed={outcome === o.value}
+            className={outcome === o.value ? 'is-active' : ''}
+            onClick={() => setOutcome(o.value)}
+          >
+            {o.label}<span className="order-tab-count">{o.count}</span>
+          </button>)}
+        </div>
+      )}
       <div className="section-toolbar-meta">
         <p className="caption" aria-live="polite">{context ? `${context} · ` : ''}Realized <strong className={`profit-amount tabular${realized > 0 ? ' positive' : realized < 0 ? ' negative' : ''}`}>{formatSignedMoney(realized)}</strong></p>
         <Choice<ProfitPeriod> label="Profit period" value={period} options={profitOptions} onChange={changePeriod} />
