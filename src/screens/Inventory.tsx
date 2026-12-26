@@ -150,7 +150,7 @@ export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void
           {selecting ? <>
             <Button variant="text" onClick={exitSelect}>Cancel</Button>
             <Button onClick={() => setCheckoutProducts(products.filter(p => selected.includes(p.id) && p.stock > 0))} disabled={!selected.length}>Sell selected</Button>
-          </> : <Button variant="text" onClick={() => setSelecting(true)}>Select</Button>}
+          </> : <Button variant="text" onClick={() => setSelecting(true)}>Bulk</Button>}
         </div>
       </div>
     </div>
