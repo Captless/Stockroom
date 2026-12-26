@@ -15,14 +15,6 @@ import { Loading } from './common'
 
 type OrderTab = 'open' | 'history'
 type OutcomeFilter = 'all' | 'delivered' | 'returned' | 'lost' | 'cancelled'
-type ListRange = 'all' | '7d' | '30d' | 'month'
-
-const listRangeOptions: { value: ListRange; label: string }[] = [
-  { value: 'all', label: 'All time' },
-  { value: '7d', label: 'Last 7 days' },
-  { value: '30d', label: 'Last 30 days' },
-  { value: 'month', label: 'This month' },
-]
 
 const TABS: { value: OrderTab; label: string }[] = [
   { value: 'open', label: 'Open' },
@@ -265,12 +257,10 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
   const data = useData()
   const [tab, setTab] = useState<OrderTab>('open')
   const [outcome, setOutcome] = useState<OutcomeFilter>('all')
-  const [listRange, setListRange] = useState<ListRange>('all')
 
   function selectTab(value: OrderTab) {
     setTab(value)
     setOutcome('all')
-    setListRange('all')
   }
   const [query, setQuery] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -332,31 +322,20 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
   }
   // Search spans both views — an order is found even when its tab is not active.
   const searching = query.trim().length > 0
-  const dayMs = 24 * 60 * 60 * 1000
-  function inRange(order: Order, range: ListRange): boolean {
-    if (range === 'all') return true
-    const t = order.updatedAt
-    const now = Date.now()
-    if (range === '7d') return t >= now - 7 * dayMs
-    if (range === '30d') return t >= now - 30 * dayMs
-    if (range === 'month') {
-      const d = new Date(t)
-      const today = new Date(now)
-      return d.getMonth() === today.getMonth() && d.getFullYear() === today.getFullYear()
-    }
-    return true
-  }
-  const historyByRange = listRange === 'all' ? historyOrders : historyOrders.filter(o => inRange(o, listRange))
-  const filteredHistory = outcome === 'all' ? historyByRange : historyByRange.filter(o => o.status === outcome)
+  const filteredHistory = outcome === 'all' ? historyOrders : historyOrders.filter(o => o.status === outcome)
   const visible = (searching ? [...openOrders, ...historyOrders] : tab === 'history' ? filteredHistory : openOrders).filter(o => matchesQuery(o, query))
   const returnsLost = orders.filter(o => o.status === 'returned' || o.status === 'lost')
+  const deliveredCount = orders.filter(o => o.status === 'delivered').length
+  const cancelledCount = orders.filter(o => o.status === 'cancelled').length
   const refundedTotal = returnsLost.reduce((sum, o) => sum + (o.refund?.amount ?? 0), 0)
+  const returnedCount = returnsLost.filter(o => o.status === 'returned').length
+  const lostCount = returnsLost.filter(o => o.status === 'lost').length
   const outcomes: { value: OutcomeFilter; label: string; count: number }[] = [
-    { value: 'all', label: 'All', count: historyByRange.length },
-    { value: 'delivered', label: 'Delivered', count: historyByRange.filter(o => o.status === 'delivered').length },
-    { value: 'returned', label: 'Returned', count: historyByRange.filter(o => o.status === 'returned').length },
-    { value: 'lost', label: 'Lost', count: historyByRange.filter(o => o.status === 'lost').length },
-    { value: 'cancelled', label: 'Cancelled', count: historyByRange.filter(o => o.status === 'cancelled').length },
+    { value: 'all', label: 'All', count: historyOrders.length },
+    { value: 'delivered', label: 'Delivered', count: deliveredCount },
+    { value: 'returned', label: 'Returned', count: returnedCount },
+    { value: 'lost', label: 'Lost', count: lostCount },
+    { value: 'cancelled', label: 'Cancelled', count: cancelledCount },
   ]
   const context = searching
     ? `${visible.length} matching`
@@ -422,19 +401,6 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
             onClick={() => setOutcome(o.value)}
           >
             {o.label}<span className="order-tab-count">{o.count}</span>
-          </button>)}
-        </div>
-      )}
-      {tab === 'history' && !searching && (
-        <div className="choice order-tabs" role="group" aria-label="Order date range">
-          {listRangeOptions.map(o => <button
-            key={o.value}
-            type="button"
-            aria-pressed={listRange === o.value}
-            className={listRange === o.value ? 'is-active' : ''}
-            onClick={() => setListRange(o.value)}
-          >
-            {o.label}
           </button>)}
         </div>
       )}
