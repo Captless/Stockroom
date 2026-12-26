@@ -321,17 +321,15 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
   const refundedTotal = returnsLost.reduce((sum, o) => sum + (o.refund?.amount ?? 0), 0)
   const returnedCount = returnsLost.filter(o => o.status === 'returned').length
   const lostCount = returnsLost.filter(o => o.status === 'lost').length
-  const caption = searching
-    ? 'All orders'
+  const context = searching
+    ? `${visible.length} matching`
     : tab === 'open'
-      ? overdueCount > 0 ? `${overdueCount} overdue — oldest first` : 'Needs action first, then in transit'
+      ? overdueCount > 0 ? `${overdueCount} overdue` : null
       : `Delivered ${deliveredCount} · Returned ${returnedCount} · Lost ${lostCount} · Cancelled ${cancelledCount}${refundedTotal > 0 ? ` · Refunded ${formatMoney(refundedTotal)}` : ''}`
   const keptRefundsInPeriod = orders
     .filter(o => o.status === 'delivered' && o.refund?.refundedAt != null && o.refund.refundedAt >= periodStart(period, now) && o.refund.refundedAt <= now)
     .reduce((sum, o) => sum + (o.refund?.amount ?? 0), 0)
   const realized = periodProfit(products, period, now) - keptRefundsInPeriod
-  const periodLabel = profitOptions.find(o => o.value === period)?.label ?? 'All time'
-  const captionText = `${caption} · Realized (${periodLabel}) ${formatSignedMoney(realized)}`
 
   async function run(order: Order, work: () => Promise<void>, message: string) {
     setBusyId(order.id)
@@ -378,7 +376,7 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
         </div>
       </div>
       <div className="section-toolbar-meta">
-        <p className="caption" aria-live="polite">{captionText}{query.trim() ? ` · ${visible.length} matching` : ''}</p>
+        <p className="caption" aria-live="polite">{context ? `${context} · ` : ''}Realized <strong className={`profit-amount tabular${realized > 0 ? ' positive' : realized < 0 ? ' negative' : ''}`}>{formatSignedMoney(realized)}</strong></p>
         <Choice<ProfitPeriod> label="Profit period" value={period} options={profitOptions} onChange={changePeriod} />
       </div>
     </div>

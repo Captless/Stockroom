@@ -205,6 +205,8 @@ describe('ToShip', () => {
   it('shows realized profit for the selected period in the toolbar caption', async () => {
     state.orders = [order({ status: 'delivered', deliveredAt: 9 })]
     render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} focusOrderId="o1" />)
-    expect(screen.getByText(/Realized \(All time\) \+/)).toBeTruthy()
+    expect(screen.getByText(/Realized/)).toBeTruthy()
+    expect(screen.getByText(/\+₱/).className).toContain('profit-amount')
+    expect(screen.queryByText(/Needs action first|All orders/)).toBeNull()
   })
 })
