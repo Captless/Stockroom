@@ -144,7 +144,7 @@ export default function App() {
         <nav className="nav" aria-label="Primary">
           {tabs.map(t => <a key={t.value} href={`#${t.value}`} aria-current={tab === t.value ? 'page' : undefined}>
             {t.label}
-            {!!t.badge && <span className="nav-badge" aria-label={`${t.badge} open`}>{t.badge}</span>}
+            {!!t.badge && <span className="count-pill" aria-label={`${t.badge} open`}>{t.badge}</span>}
           </a>)}
         </nav>
         {SYNC_ENABLED && <div className="sync-control">

@@ -50,7 +50,7 @@ async function copyText(text: string) {
 
 function CopyBtn({ text }: { text: string }) {
   const [copied, setCopied] = useState(false)
-  return <button type="button" className="btn--text copy-btn" aria-label={`Copy ${text}`} onClick={async () => { await copyText(text); setCopied(true); setTimeout(() => setCopied(false), 1600) }}>{copied ? 'Copied' : 'Copy'}</button>
+  return <button type="button" className="btn--text copy-btn" aria-label={`Copy ${text}`} aria-live="polite" onClick={async () => { await copyText(text); setCopied(true); setTimeout(() => setCopied(false), 1600) }}>{copied ? 'Copied' : 'Copy'}</button>
 }
 
 function orderOutcomeTotals(order: Order) {
@@ -413,7 +413,7 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
             className={tab === t.value ? 'is-active' : ''}
             onClick={() => selectTab(t.value)}
           >
-            {t.label}<span className="order-tab-count">{byTab[t.value].length}</span>
+            {t.label}<span className="count-pill">{byTab[t.value].length}</span>
           </button>)}
         </div>
       </div>
@@ -426,7 +426,7 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
             className={outcome === o.value ? 'is-active' : ''}
             onClick={() => setOutcome(o.value)}
           >
-            {o.label}<span className="order-tab-count">{o.count}</span>
+            {o.label}<span className="count-pill">{o.count}</span>
           </button>)}
         </div>
       )}
