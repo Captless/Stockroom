@@ -178,6 +178,20 @@ describe('ToShip', () => {
     expect(screen.queryByText('2 ×')).toBeNull()
   })
 
+  it('shows receipt-style item table with totals in expanded details', async () => {
+    state.orders = [order({ items: [
+      { productId: 'p1', title: 'Jacket', qty: 2, salePrice: 15000, costPrice: 10000 },
+      { productId: 'p2', title: 'Cap', qty: 1, salePrice: 5000, costPrice: 2000 },
+    ] })]
+    state.products = [{ id: 'p1', title: 'Jacket', description: '', image: '', stock: 5, costPrice: 10000, salePrice: 15000, createdAt: 0, updatedAt: 0 }]
+    render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Show details for order #0001' })) })
+    expect(screen.getAllByText('Jacket').length).toBeGreaterThan(0)
+    expect(screen.getByText('Stock 5')).toBeTruthy()
+    expect(screen.getByText('₱150.00')).toBeTruthy()
+    expect(screen.getByText('₱300.00')).toBeTruthy()
+  })
+
   it('shows the order note in the expanded details', async () => {
     state.orders = [order({ note: 'Call in the morning' })]
     render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)

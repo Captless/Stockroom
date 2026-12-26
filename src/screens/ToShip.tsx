@@ -173,22 +173,40 @@ function OrderRow({ order, products, busy, expanded, onAction, onPreviewProof, o
         <div className="order-details-grid">
           <section className="order-details-block">
             <h3>Items</h3>
-            <ul className="order-items">
-              {order.items.map(item => {
-                const p = byId.get(item.productId)
-                const thumb = p ? coverImage(p) : undefined
-                return <li key={item.productId} className="order-item">
-                  {thumb
-                    ? <button type="button" className="order-item-thumb-btn" onClick={() => onPreviewProduct(p!)} aria-label={`Preview photo of ${item.title}`}><img src={thumb} alt="" width={40} height={40} loading="lazy" decoding="async" /></button>
-                    : <span className="order-item-thumb-btn" aria-hidden="true"><PhotoPlaceholder /></span>}
-                  <div className="order-item-info">
-                    <p className="order-item-title">{item.title}</p>
-                    <p className="caption">{item.qty} × {formatMoney(item.salePrice)}</p>
-                  </div>
-                  <span className="tabular order-item-total">{formatMoney(item.qty * item.salePrice)}</span>
-                </li>
-              })}
-            </ul>
+            <table className="order-items" role="table" aria-label="Order items">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader" className="sr-only">Photo</th>
+                  <th scope="col" role="columnheader">Item</th>
+                  <th scope="col" role="columnheader" className="num">Price</th>
+                  <th scope="col" role="columnheader" className="num">Total</th>
+                </tr>
+              </thead>
+              <tbody role="rowgroup">
+                {order.items.map(item => {
+                  const p = byId.get(item.productId)
+                  const stock = p ? p.stock : 0
+                  return <tr key={item.productId} role="row" className="order-item-row">
+                    <td role="cell" className="col-thumb">
+                      {p && coverImage(p)
+                        ? <button type="button" className="order-item-thumb-btn" onClick={() => onPreviewProduct(p!)} aria-label={`Preview photo of ${item.title}`}><img src={coverImage(p)!} alt="" width={40} height={40} loading="lazy" decoding="async" /></button>
+                        : <span className="order-item-thumb-btn" aria-hidden="true"><PhotoPlaceholder /></span>}
+                    </td>
+                    <td role="cell" className="col-title">
+                      <p className="order-item-title">{item.title}</p>
+                      <p className="caption order-item-stock">Stock {stock}</p>
+                    </td>
+                    <td role="cell" className="num col-unit">{formatMoney(item.salePrice)}</td>
+                    <td role="cell" className="num col-line-total">{formatMoney(item.qty * item.salePrice)}</td>
+                  </tr>
+                })}
+                <tr role="row" className="order-items-total-row">
+                  <td role="cell" colSpan={2} className="total-label">Total · {order.items.reduce((s, i) => s + i.qty, 0)} unit{order.items.reduce((s, i) => s + i.qty, 0) === 1 ? '' : 's'}</td>
+                  <td role="cell" className="num" aria-hidden="true" />
+                  <td role="cell" className="num col-total">{formatMoney(orderTotal(order))}</td>
+                </tr>
+              </tbody>
+            </table>
           </section>
           <section className="order-details-block">
             <h3>Details</h3>
