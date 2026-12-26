@@ -113,7 +113,7 @@ export function CheckoutSheet({ products, onClose, notify }: {
         {allValid ? <>
           <span>{units} unit{units === 1 ? '' : 's'} · profit {formatMoney(profit)}</span>
           <strong className="tabular">{formatMoney(revenue)}</strong>
-          <span className="sell-note">Stock comes off now. The order waits in To ship.</span>
+          <span className="sell-note">Stock comes off now. The order waits in Orders.</span>
         </> : <span>Fix the quantities above to continue…</span>}
       </div>
       {error && <p className="error" role="alert">{error}</p>}

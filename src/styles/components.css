@@ -269,10 +269,10 @@ button.order-item-thumb-btn:focus-visible { outline: 2px solid var(--accent); ou
 .order-number-btn { font-family: var(--font-mono); }
 .order-number-btn:hover { color: var(--ink); }
 .order-status { border-radius: 2px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-family: var(--font-mono); font-size: 0.625rem; font-weight: var(--fw-bold); letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 7px; }
-.order-status--shipped { border-color: var(--accent); color: var(--accent-hover); background: var(--surface); }
+.order-status--shipped { border-color: var(--amber); color: var(--amber); background: var(--surface); }
 .order-status--delivered { border-color: var(--saved); color: var(--saved); background: var(--surface); }
 .order-status--cancelled { border-color: var(--danger); color: var(--danger); background: var(--surface); }
-.order-status--unpaid { border-color: var(--accent); color: var(--accent-hover); background: var(--surface); }
+.order-status--unpaid { border-color: var(--danger); color: var(--danger); background: var(--surface); }
 .order-note { border-radius: var(--radius); border: 1px dashed var(--line); }
 .order-summary { border-top: 1px dashed var(--line); }
 .order-rail-fill { background: var(--ink); }
@@ -314,13 +314,16 @@ button.order-item-thumb-btn:focus-visible { outline: 2px solid var(--accent); ou
 .section-toolbar-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .section-toolbar-row .field { flex: 1 1 auto; }
 .section-toolbar-row .choice { flex: 0 0 auto; }
-.section-toolbar-meta { display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; min-width: 0; }
+.section-toolbar-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-width: 0; }
+.section-toolbar-meta > .caption { flex: 1 1 auto; min-width: 0; }
 .section-toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; flex: 0 0 auto; }
 @media (max-width: 559px) {
   .section-toolbar-row { flex-wrap: wrap; }
   .section-toolbar-row .field { flex: 1 1 100%; }
   .section-toolbar-row .choice { width: 100%; }
   .section-toolbar-row .choice button { flex: 1 1 0; padding: 9px 6px; }
+  .section-toolbar-meta .choice { width: 100%; }
+  .section-toolbar-meta .choice button { flex: 1 1 0; padding: 9px 6px; }
 }
 .choice.order-tabs { overflow-x: auto; scrollbar-width: none; width: max-content; max-width: 100%; }
 .choice.order-tabs::-webkit-scrollbar { display: none; }
@@ -356,6 +359,14 @@ button.order-item-thumb-btn:focus-visible { outline: 2px solid var(--accent); ou
 .order-row-total strong { font-family: var(--font-mono); font-size: var(--fs-strong); }
 .order-row-actions { grid-area: actions; display: flex; align-items: center; gap: 6px; }
 .btn--order-action { min-width: 104px; padding-left: 12px; padding-right: 12px; letter-spacing: 0.04em; }
+.btn--order-action--payment { background: var(--danger); border-color: var(--danger); color: var(--surface); }
+.btn--order-action--payment:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 85%, black); }
+.btn--order-action--pack { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.btn--order-action--pack:hover:not(:disabled) { background: var(--ink-hover); }
+.btn--order-action--ship { background: var(--amber); border-color: var(--amber); color: var(--surface); }
+.btn--order-action--ship:hover:not(:disabled) { background: var(--amber-hover); }
+.btn--order-action--deliver { background: var(--saved); border-color: var(--saved); color: var(--surface); }
+.btn--order-action--deliver:hover:not(:disabled) { background: color-mix(in srgb, var(--saved) 85%, black); }
 .order-expand-btn { width: 44px; height: 44px; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: var(--radius); background: transparent; color: var(--muted); flex: 0 0 auto; cursor: pointer; }
 .order-expand-btn:hover { color: var(--ink); background: transparent; }
 .order-expand-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

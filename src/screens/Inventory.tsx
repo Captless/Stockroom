@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useData } from '../data/useData'
 import { cancelOrder, undoSale } from '../data/repository'
-import { coverImage, filterProducts, isSold, lastSaleEvent, periodProfit, periodStart, productProfit, saleEvents, soldQty, type ProfitPeriod } from '../domain/inventory'
+import { coverImage, filterProducts, isSold, lastSaleEvent, productProfit, saleEvents, soldQty } from '../domain/inventory'
 import { formatDate, formatMoney, formatSignedMoney } from '../domain/money'
 import { orderNumber, orderStatusLabel } from '../domain/orders'
 import type { Product } from '../domain/types'
-import { Button, Choice, ConfirmSheet } from '../components/ui'
+import { Button, ConfirmSheet } from '../components/ui'
 import { CheckoutSheet } from '../components/CheckoutSheet'
 import { ImagePreview } from '../components/ImagePreview'
 import { PhotoPlaceholder, ProductThumb, SoldSeal } from '../components/ProductThumb'
@@ -13,22 +13,9 @@ import { ProductForm } from '../components/ProductForm'
 import { withFeedback } from '../lib/feedback'
 import { Loading } from './common'
 
-const params = () => new URLSearchParams(location.search)
-const readPeriod = (): ProfitPeriod => {
-  const value = params().get('profit')
-  return value === 'today' || value === '7d' || value === 'month' ? value : 'all'
-}
-const profitOptions: { value: ProfitPeriod; label: string }[] = [
-  { value: 'today', label: 'Today' },
-  { value: '7d', label: '7 days' },
-  { value: 'month', label: 'Month' },
-  { value: 'all', label: 'All time' },
-]
-
 export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void; onOpenOrder: (id: string) => void }) {
   const data = useData()
   const [query, setQuery] = useState('')
-  const [period, setPeriod] = useState<ProfitPeriod>(readPeriod)
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
   const [checkoutProducts, setCheckoutProducts] = useState<Product[] | null>(null)
@@ -37,23 +24,6 @@ export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void
   const [editing, setEditing] = useState<Product | null>(null)
   const [previewing, setPreviewing] = useState<Product | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
-
-  function sync(patch: Record<string, string>) {
-    const p = params()
-    Object.entries(patch).forEach(([k, v]) => v ? p.set(k, v) : p.delete(k))
-    history.replaceState(null, '', `?${p.toString()}${location.hash}`)
-  }
-
-  useEffect(() => {
-    const onPop = () => setPeriod(readPeriod())
-    addEventListener('popstate', onPop)
-    return () => removeEventListener('popstate', onPop)
-  }, [])
-
-  function changePeriod(value: ProfitPeriod) {
-    setPeriod(value)
-    sync({ profit: value === 'all' ? '' : value })
-  }
 
   async function confirmUndo() {
     if (!undoing) return
@@ -111,11 +81,6 @@ export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void
   const empty = products.length === 0
     ? 'No products yet. Add one with + Product.'
     : hasFilters ? 'No matching products.' : 'No products yet.'
-  const keptRefundsInPeriod = orders
-    .filter(o => o.status === 'delivered' && o.refund?.refundedAt != null && o.refund.refundedAt >= periodStart(period, Date.now()) && o.refund.refundedAt <= Date.now())
-    .reduce((sum, o) => sum + (o.refund?.amount ?? 0), 0)
-  const profit = periodProfit(products, period) - keptRefundsInPeriod
-  const periodLabel = profitOptions.find(o => o.value === period)?.label ?? 'All time'
   const undoEvents = undoing ? saleEvents(undoing) : []
   const undoLast = undoing ? lastSaleEvent(undoing) : undefined
   const undoOrder = undoLast?.orderId ? orders.find(o => o.id === undoLast.orderId) : undefined
@@ -178,10 +143,9 @@ export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void
           <label className="sr-only" htmlFor="inv-search">Search</label>
           <input id="inv-search" name="q" className="control" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search" />
         </div>
-        <Choice<ProfitPeriod> label="Profit period" value={period} options={profitOptions} onChange={changePeriod} />
       </div>
       <div className="section-toolbar-meta">
-        <p className="caption" aria-live="polite">{periodLabel} realized profit <strong className={`profit-amount tabular${profit > 0 ? ' positive' : profit < 0 ? ' negative' : ''}`}>{profit > 0 ? '+' : profit < 0 ? '-' : ''}{formatMoney(Math.abs(profit))}</strong> · {visible.length} product{visible.length === 1 ? '' : 's'}</p>
+        <p className="caption" aria-live="polite">{visible.length} product{visible.length === 1 ? '' : 's'}</p>
         <div className="section-toolbar-actions">
           {selecting ? <>
             <Button variant="text" onClick={exitSelect}>Cancel</Button>

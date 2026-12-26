@@ -195,4 +195,16 @@ describe('ToShip', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })) })
     expect(updateOrderTracking).toHaveBeenCalledWith('o1', 'ABC-123')
   })
+
+  it('colours the primary action button by order stage', async () => {
+    state.orders = [order({ paidAt: undefined })]
+    render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Add payment for order #0001' }).className).toContain('btn--order-action--payment')
+  })
+
+  it('shows realized profit for the selected period in the toolbar caption', async () => {
+    state.orders = [order({ status: 'delivered', deliveredAt: 9 })]
+    render(<ToShip notify={() => {}} onUploadProof={() => {}} onResolveOrder={() => {}} focusOrderId="o1" />)
+    expect(screen.getByText(/Realized \(All time\) \+/)).toBeTruthy()
+  })
 })

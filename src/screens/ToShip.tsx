@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useData } from '../data/useData'
 import { markOrderDelivered, markOrderPacked, markOrderShipped, updateOrderTracking } from '../data/repository'
-import { formatDateTime, formatMoney } from '../domain/money'
-import { coverImage } from '../domain/inventory'
+import { formatDateTime, formatMoney, formatSignedMoney } from '../domain/money'
+import { coverImage, periodProfit, periodStart, type ProfitPeriod } from '../domain/inventory'
 import { actionAriaLabel, actionLabel, dueStamp, isPaymentDone, nextOrderAction, orderNumber, orderRealizedProfit, orderStatusLabel, orderTotal, orderUnits, paymentDueAt, type OrderAction } from '../domain/orders'
 import type { Order, OrderStatus, Product } from '../domain/types'
 import { OrderRail } from '../components/OrderRail'
-import { Button } from '../components/ui'
+import { Button, Choice } from '../components/ui'
 import { ImageLightbox } from '../components/ImageLightbox'
 import { ImagePreview } from '../components/ImagePreview'
 import { PhotoPlaceholder } from '../components/ProductThumb'
@@ -18,6 +18,18 @@ type OrderTab = 'open' | 'history'
 const TABS: { value: OrderTab; label: string }[] = [
   { value: 'open', label: 'Open' },
   { value: 'history', label: 'History' },
+]
+
+const params = () => new URLSearchParams(location.search)
+const readPeriod = (): ProfitPeriod => {
+  const value = params().get('profit')
+  return value === 'today' || value === '7d' || value === 'month' ? value : 'all'
+}
+const profitOptions: { value: ProfitPeriod; label: string }[] = [
+  { value: 'today', label: 'Today' },
+  { value: '7d', label: '7 days' },
+  { value: 'month', label: 'Month' },
+  { value: 'all', label: 'All time' },
 ]
 
 async function copyText(text: string) {
@@ -154,7 +166,7 @@ function OrderRow({ order, products, busy, expanded, onAction, onPreviewProof, o
         <strong>{formatMoney(orderTotal(order))}</strong>
       </div>
       <div className="order-row-actions">
-        {action && <Button className="btn--order-action" onClick={() => onAction(action)} disabled={busy} aria-label={actionAriaLabel(action, order.number)}>{actionLabel(action)}</Button>}
+        {action && <Button className={`btn--order-action btn--order-action--${action}`} onClick={() => onAction(action)} disabled={busy} aria-label={actionAriaLabel(action, order.number)}>{actionLabel(action)}</Button>}
         {showIssue && <Button variant="text" onClick={onResolve} disabled={busy}>{issueLabel}</Button>}
         <button type="button" className="order-expand-btn" onClick={onToggle} aria-expanded={expanded} aria-controls={panelId} aria-label={`${expanded ? 'Hide' : 'Show'} details for order ${orderNumber(order.number)}`}>
           <svg className={`chevron order-expand-icon${expanded ? ' is-open' : ''}`} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
@@ -248,7 +260,25 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [previewProduct, setPreviewProduct] = useState<Product | null>(null)
   const [previewProof, setPreviewProof] = useState<{ src: string; title: string } | null>(null)
+  const [period, setPeriod] = useState<ProfitPeriod>(readPeriod)
   const consumedFocus = useRef<string | null>(null)
+
+  function syncPeriod(patch: Record<string, string>) {
+    const p = params()
+    Object.entries(patch).forEach(([k, v]) => v ? p.set(k, v) : p.delete(k))
+    history.replaceState(null, '', `?${p.toString()}${location.hash}`)
+  }
+
+  useEffect(() => {
+    const onPop = () => setPeriod(readPeriod())
+    addEventListener('popstate', onPop)
+    return () => removeEventListener('popstate', onPop)
+  }, [])
+
+  function changePeriod(value: ProfitPeriod) {
+    setPeriod(value)
+    syncPeriod({ profit: value === 'all' ? '' : value })
+  }
 
   useEffect(() => {
     if (!focusOrderId || !data || consumedFocus.current === focusOrderId) return
@@ -296,6 +326,12 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
     : tab === 'open'
       ? overdueCount > 0 ? `${overdueCount} overdue — oldest first` : 'Needs action first, then in transit'
       : `Delivered ${deliveredCount} · Returned ${returnedCount} · Lost ${lostCount} · Cancelled ${cancelledCount}${refundedTotal > 0 ? ` · Refunded ${formatMoney(refundedTotal)}` : ''}`
+  const keptRefundsInPeriod = orders
+    .filter(o => o.status === 'delivered' && o.refund?.refundedAt != null && o.refund.refundedAt >= periodStart(period, now) && o.refund.refundedAt <= now)
+    .reduce((sum, o) => sum + (o.refund?.amount ?? 0), 0)
+  const realized = periodProfit(products, period, now) - keptRefundsInPeriod
+  const periodLabel = profitOptions.find(o => o.value === period)?.label ?? 'All time'
+  const captionText = `${caption} · Realized (${periodLabel}) ${formatSignedMoney(realized)}`
 
   async function run(order: Order, work: () => Promise<void>, message: string) {
     setBusyId(order.id)
@@ -321,7 +357,7 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
   }
 
   return <div className="orders-page">
-    <div className="page-head"><h1>To ship</h1><p className="caption">{openCount} open order{openCount === 1 ? '' : 's'}</p></div>
+    <div className="page-head"><h1>Orders</h1><p className="caption">{openCount} open order{openCount === 1 ? '' : 's'}</p></div>
 
     <div className="section-toolbar">
       <div className="section-toolbar-row">
@@ -342,7 +378,8 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
         </div>
       </div>
       <div className="section-toolbar-meta">
-        <p className="caption" aria-live="polite">{caption}{query.trim() ? ` · ${visible.length} matching` : ''}</p>
+        <p className="caption" aria-live="polite">{captionText}{query.trim() ? ` · ${visible.length} matching` : ''}</p>
+        <Choice<ProfitPeriod> label="Profit period" value={period} options={profitOptions} onChange={changePeriod} />
       </div>
     </div>
 

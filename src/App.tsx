@@ -43,7 +43,7 @@ export default function App() {
   const openOrders = data ? data.orders.filter(isOpenOrder).length : 0
   const tabs: { value: Tab; label: string; badge?: number }[] = [
     { value: 'inventory', label: 'Inventory' },
-    { value: 'to-ship', label: 'To ship', badge: openOrders },
+    { value: 'to-ship', label: 'Orders', badge: openOrders },
     { value: 'settings', label: 'Settings' },
   ]
   const dataSignature = useMemo(() => {
