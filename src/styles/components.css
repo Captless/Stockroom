@@ -181,6 +181,7 @@ button.order-item-thumb-btn:focus-visible { outline: 2px solid var(--accent); ou
 .order-item-stock { margin: 0; font-size: var(--fs-caption); color: var(--muted); }
 .order-item-row .col-title { padding-right: var(--space-3); }
 .order-item-row .col-qty { text-align: right; white-space: nowrap; font-family: var(--font-mono); width: 40px; }
+.order-items-total-row .col-qty { text-align: right; white-space: nowrap; font-family: var(--font-mono); width: 40px; }
 .order-item-row .col-unit { text-align: right; white-space: nowrap; font-family: var(--font-mono); }
 .order-item-row .col-line-total { text-align: right; font-family: var(--font-mono); font-weight: var(--fw-medium); }
 .order-items-total-row { font-weight: var(--fw-bold); font-family: var(--font-mono); border-top: 2px solid var(--ink) !important; padding-top: var(--space-3) !important; }

@@ -139,6 +139,7 @@ function OrderRow({ order, products, busy, expanded, onAction, onPreviewProof, o
   if (order.status === 'shipped' && !order.tracking) missing.push('No tracking')
   if (isPaymentDone(order) && !order.paymentProof) missing.push('No proof')
   const outcome = (order.status === 'returned' || order.status === 'lost') ? orderOutcomeTotals(order) : null
+  const totalUnits = order.items.reduce((s, i) => s + i.qty, 0)
   const panelId = `order-panel-${order.id}`
   return <li className={`order-row-wrap${overdue ? ' is-overdue' : ''}`}>
     <div className="order-row">
@@ -203,7 +204,8 @@ function OrderRow({ order, products, busy, expanded, onAction, onPreviewProof, o
                   </tr>
                 })}
                 <tr role="row" className="order-items-total-row">
-                  <td role="cell" colSpan={3} className="total-label">Total · {order.items.reduce((s, i) => s + i.qty, 0)} unit{order.items.reduce((s, i) => s + i.qty, 0) === 1 ? '' : 's'}</td>
+                  <td role="cell" colSpan={2} className="num" aria-hidden="true" />
+                  <td role="cell" className="num col-qty">{totalUnits}</td>
                   <td role="cell" className="num" aria-hidden="true" />
                   <td role="cell" className="num col-total">{formatMoney(orderTotal(order))}</td>
                 </tr>
