@@ -316,9 +316,10 @@ button.order-item-thumb-btn:focus-visible { outline: 2px solid var(--accent); ou
 
 /* === To ship ledger === */
 .orders-toolbar { position: sticky; top: 0; z-index: 6; display: grid; gap: 10px; padding: 2px 0 10px; background: var(--bg); }
-.order-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.order-tabs { display: flex; gap: 0; overflow-x: auto; padding: 0; scrollbar-width: none; border: 2px solid var(--ink); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
 .order-tabs::-webkit-scrollbar { display: none; }
-.order-tabs button { flex: 0 0 auto; min-height: 40px; padding: 8px 12px; display: inline-flex; align-items: center; gap: 7px; border: 2px solid var(--ink); border-radius: var(--radius); background: var(--surface); font-size: var(--fs-caption); font-weight: var(--fw-medium); text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; }
+.order-tabs button { flex: 0 0 auto; min-height: 40px; padding: 8px 12px; display: inline-flex; align-items: center; gap: 7px; border: 0; border-right: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--muted); font-size: var(--fs-caption); font-weight: var(--fw-medium); text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; }
+.order-tabs button:last-child { border-right: 0; }
 .order-tabs button[aria-pressed="true"] { background: var(--green); color: var(--paper); }
 .order-tab-count { font-family: var(--font-mono); font-size: 0.75rem; padding: 0 5px; border: 1.5px solid var(--ink); border-radius: 2px; background: var(--pill-bg); color: var(--ink); font-weight: var(--fw-bold); }
 .order-ledger { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 2px solid var(--ink); border-radius: var(--radius); overflow: hidden; }
