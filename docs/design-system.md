@@ -35,7 +35,7 @@ Mandatory process: load `web-design-guidelines` + `anti-slop-ui` skills before a
 - **Order details (inline)**: expanded row panel — items (thumb + title + qty × price), OrderRail progress (Payment → Packed → Shipped → Delivered), and details (buyer/platform/contact/payment/tracking/proof of payment; note, timestamps, payment due, tracking add form, outcome summary + realized for returned/lost, refund and reason when set). Proof and item thumbnails open image preview.
 - **Payment proof**: primary button opens the OS file picker directly (`accept="image/*"`, no `capture`); preview → `Confirm payment`. Stored JPEG-compressed on the order; included in backup v5.
 - **Settings/checkout/product form**: Settings is a printed receipt — narrow centered column (max 640px), same slim page head as every section, mono caps section headers, dashed separators between blocks, mono values (version, sync code in a dashed box), red mono danger actions; its own scroll region on desktop, natural page scroll on mobile like the other sections; checkout ticket keeps the dashed perforation. Ruled form lists and fields elsewhere, square steppers/photo cells.
-- **Toasts**: square ink bar, paper text, `aria-live=polite`, messages end with `…`. Empty states: bordered paper block, one plain sentence.
+- **Toasts**: square ink bar, paper text, `aria-live=polite`, messages end with `…`. Empty states: centered plain muted text, no box/background/border, one plain sentence.
 
 ## Accessibility checklist (web-design-guidelines)
 

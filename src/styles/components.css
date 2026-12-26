@@ -35,7 +35,7 @@ textarea.control { min-height: 92px; resize: vertical; }
 .row-text > .truncate { font-weight: var(--fw-medium); }
 .row-text .caption { font-size: var(--fs-caption); }
 .row-amount { white-space: nowrap; font-size: var(--fs-strong); font-weight: var(--fw-medium); font-variant-numeric: tabular-nums; }
-.empty { margin: 0; padding: 20px 16px; color: var(--muted); font-size: var(--fs-body); background: var(--surface); border: 1px dashed var(--line); border-radius: var(--radius); }
+.empty { margin: 0; padding: 32px 16px; color: var(--muted); font-size: var(--fs-body); text-align: center; }
 
 .backdrop { position: fixed; inset: 0; z-index: 40; background: rgb(28 30 26 / 0.32); width: 100%; min-height: 100%; animation: fade-in var(--dur-base) var(--ease-out) both; }
 .sheet { position: fixed; inset: auto 0 0 0; z-index: 41; background: var(--surface); padding: 22px var(--space) calc(26px + env(safe-area-inset-bottom)); max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain; border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow); animation: sheet-in var(--dur-slow) var(--ease-out) both; }
@@ -80,7 +80,7 @@ textarea.control { min-height: 92px; resize: vertical; }
 .sell-note { color: var(--muted); }
 
 
-.inventory-empty { display: grid; gap: 10px; justify-items: start; }
+.inventory-empty { display: grid; gap: 10px; justify-items: center; }
 
 .profit-amount { font-size: var(--fs-strong); font-weight: var(--fw-bold); }
 .preview-frame { position: relative; display: grid; place-items: center; max-height: 68dvh; background: var(--surface-soft); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
