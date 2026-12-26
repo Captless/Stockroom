@@ -140,10 +140,10 @@ textarea.control { min-height: 92px; resize: vertical; }
 .order-number-btn { padding: 0; font: inherit; font-size: var(--fs-strong); font-weight: var(--fw-bold); text-align: left; }
 .order-number-btn:hover { color: var(--accent); }
 .detail-section { gap: var(--space-3); }
-.detail-list { display: grid; gap: var(--space-2); margin: 0; }
-.detail-row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-5); }
+.detail-list { display: grid; gap: var(--space-0); margin: 0; }
+.detail-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: var(--space-2); align-items: start; }
 .detail-row dt { flex: 0 0 auto; font-size: var(--fs-caption); color: var(--muted); }
-.detail-row dd { margin: 0; font-weight: var(--fw-medium); text-align: right; overflow-wrap: anywhere; }
+.detail-row dd { margin: 0; font-weight: var(--fw-medium); text-align: left; overflow-wrap: anywhere; }
 
 .stock-pill, .sold-count-pill { font-size: var(--fs-caption); border-radius: var(--radius-pill); padding: 2px 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .stock-pill, .sold-count-pill { color: var(--ink); background: var(--pill-bg); border: 1.5px solid var(--ink); font-weight: var(--fw-bold); }
@@ -286,7 +286,7 @@ button.order-item-thumb-btn:focus-visible { outline: 2px solid var(--accent); ou
 .order-rail-step.is-current .rail-dot { border-color: var(--ink); color: var(--ink); }
 .rail-label { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.625rem; }
 .payment-qr, .payment-proof-img { border: 2px solid var(--ink); border-radius: var(--radius); }
-.detail-row { border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.detail-row { border-bottom: 1px solid var(--line); padding-bottom: 3px; }
 .detail-row:last-child { border-bottom: 0; padding-bottom: 0; }
 .detail-section h3, .settings-block h3 { font-family: var(--font-serif); text-transform: uppercase; letter-spacing: 0.05em; }
 .stepper-btn { border-radius: var(--radius); border-width: 2px; }
@@ -325,8 +325,9 @@ button.order-item-thumb-btn:focus-visible { outline: 2px solid var(--accent); ou
 .order-item-chip { display: inline-flex; align-items: baseline; gap: 4px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--surface-soft); font-size: var(--fs-caption); color: var(--muted); }
 .order-item-chip-qty { font-family: var(--font-mono); }
 .order-row-missing { margin: 0; }
-.tracking-edit { display: grid; gap: 6px; justify-items: end; }
-.tracking-edit-actions { display: flex; gap: 8px; }
+.tracking-edit { display: grid; gap: var(--space-2); justify-items: end; }
+.tracking-edit-actions { display: flex; gap: var(--space-3); }
+.copy-btn { min-height: 24px; padding: 0 4px; font-size: var(--fs-caption); white-space: nowrap; }
 .order-ledger { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 2px solid var(--ink); border-radius: var(--radius); overflow: hidden; }
 .order-row-wrap { border-bottom: 1px solid var(--line); }
 .order-row-wrap:last-child { border-bottom: 0; }
@@ -364,7 +365,7 @@ button.order-item-thumb-btn:focus-visible { outline: 2px solid var(--accent); ou
 @media (prefers-reduced-motion: reduce) {
   .order-expand-icon, .order-details-anim, .order-details-panel { transition: none; }
 }
-.order-proof-thumb--lg { width: 56px; height: 56px; }
+.order-proof-thumb--lg { width: 40px; height: 40px; }
 @media (max-width: 719px) {
   .order-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main total" "buyer buyer" "actions actions"; row-gap: 7px; }
   .order-row-actions .btn--order-action { flex: 1 1 auto; }

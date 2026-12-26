@@ -111,6 +111,12 @@ function OrderRow({ order, products, busy, expanded, onAction, onPreviewProof, o
   const byId = useMemo(() => new Map(products.map(p => [p.id, p])), [products])
   const buyer = [order.customer, order.platform, order.contact].filter(Boolean).join(' · ')
   const stamp = stampText(order)
+  const timeline = [order.createdAt ? `Created ${formatDate(order.createdAt)}` : null,
+    order.packedAt ? `Packed ${formatDate(order.packedAt)}` : null,
+    order.shippedAt ? `Shipped ${formatDate(order.shippedAt)}` : null,
+    order.deliveredAt ? `Delivered ${formatDate(order.deliveredAt)}` : null,
+    order.cancelledAt ? `Cancelled ${formatDate(order.cancelledAt)}` : null]
+    .filter(Boolean).join(' · ')
   const overdue = stamp?.startsWith('Overdue') ?? false
   const issueLabel = order.status === 'delivered' ? 'Return / refund' : 'Handle issue'
   const showIssue = order.status === 'to-ship' || order.status === 'shipped' || order.status === 'delivered'
@@ -214,11 +220,7 @@ function OrderRow({ order, products, busy, expanded, onAction, onPreviewProof, o
                   ? <button type="button" className="order-proof-thumb order-proof-thumb--lg" onClick={() => onPreviewProof(order.paymentProof!, `Payment proof · ${orderNumber(order.number)}`)} aria-label={`Preview payment proof for order ${orderNumber(order.number)}`}><img src={order.paymentProof} alt="Payment proof" width={56} height={56} /></button>
                   : '—'}
               </dd></div>
-              <div className="detail-row"><dt>Created</dt><dd>{formatDate(order.createdAt)}</dd></div>
-              {order.packedAt ? <div className="detail-row"><dt>Packed</dt><dd>{formatDate(order.packedAt)}</dd></div> : null}
-              {order.shippedAt ? <div className="detail-row"><dt>Shipped</dt><dd>{formatDate(order.shippedAt)}</dd></div> : null}
-              {order.deliveredAt ? <div className="detail-row"><dt>Delivered</dt><dd>{formatDate(order.deliveredAt)}</dd></div> : null}
-              {order.cancelledAt ? <div className="detail-row"><dt>Cancelled</dt><dd>{formatDate(order.cancelledAt)}</dd></div> : null}
+              <div className="detail-row"><dt>Timeline</dt><dd>{timeline || '—'}</dd></div>
               {order.status === 'to-ship' && !isPaymentDone(order) && order.paymentDueAt ? <div className="detail-row"><dt>Payment due</dt><dd>{formatDate(order.paymentDueAt)}</dd></div> : null}
               {order.note ? <div className="detail-row"><dt>Note</dt><dd>{order.note}</dd></div> : null}
               {outcome ? (
