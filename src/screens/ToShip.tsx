@@ -141,7 +141,7 @@ function OrderRow({ order, products, busy, expanded, onAction, onPreviewProof, o
   const outcome = (order.status === 'returned' || order.status === 'lost') ? orderOutcomeTotals(order) : null
   const totalUnits = order.items.reduce((s, i) => s + i.qty, 0)
   const panelId = `order-panel-${order.id}`
-  return <li className={`order-row-wrap${overdue ? ' is-overdue' : ''}`}>
+  return <li id={`order-row-${order.id}`} className={`order-row-wrap${overdue ? ' is-overdue' : ''}`}>
     <div className="order-row">
       <div className="order-row-main">
         <div className="order-row-top">
@@ -311,6 +311,10 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
     setExpandedId(order.id)
     setTab(tabForOrderStatus(order.status))
     setOutcome('all')
+    setTimeout(() => {
+      const el = document.getElementById(`order-row-${order.id}`)
+      el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    }, 0)
   }, [focusOrderId, data])
 
   if (!data) return <Loading />
