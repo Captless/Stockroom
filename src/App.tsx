@@ -138,8 +138,8 @@ export default function App() {
 
   return <>
     <a className="skip-link" href="#main">Skip to content</a>
-    <main id="main" className="app" tabIndex={-1}>
-      <header className="app-bar">
+    <header className="app-bar">
+      <div className="app-bar-inner">
         <span className="app-brand" translate="no">Stockroom</span>
         <nav className="nav" aria-label="Primary">
           {tabs.map(t => <a key={t.value} href={`#${t.value}`} aria-current={tab === t.value ? 'page' : undefined}>
@@ -151,7 +151,9 @@ export default function App() {
           <Button variant="text" onClick={resync} disabled={syncing} aria-label={syncing ? 'Syncing…' : 'Resync'} aria-busy={syncing}><Refresh spinning={syncing} /></Button>
           <span className="sync-status" aria-live="polite">{syncing ? 'syncing…' : data?.sync ? (data.sync.lastSyncAt ? 'synced' : 'not synced') : 'sync off'}</span>
         </div>}
-      </header>
+      </div>
+    </header>
+    <main id="main" className="app" tabIndex={-1}>
       {tab === 'inventory' && <Inventory notify={notify} onOpenOrder={openOrderFromInventory} />}
       {tab === 'to-ship' && <ToShip notify={notify} onUploadProof={triggerUpload} onResolveOrder={order => setIssueId(order.id)} focusOrderId={focusOrderId} />}
       {tab === 'settings' && <Settings notify={notify} onSync={() => openPanel('sync')} onBackup={() => openPanel('backup')} onClear={() => openPanel('clear')} />}
