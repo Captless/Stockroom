@@ -323,23 +323,27 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
   return <div className="orders-page">
     <div className="page-head"><h1>To ship</h1><p className="caption">{openCount} open order{openCount === 1 ? '' : 's'}</p></div>
 
-    <div className="orders-toolbar">
-      <div className="field">
-        <label htmlFor="orders-search">Search</label>
-        <input id="orders-search" name="q" className="control" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search" />
+    <div className="section-toolbar">
+      <div className="section-toolbar-row">
+        <div className="field">
+          <label className="sr-only" htmlFor="orders-search">Search</label>
+          <input id="orders-search" name="q" className="control" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search" />
+        </div>
+        <div className="choice order-tabs" role="group" aria-label="Order category">
+          {TABS.map(t => <button
+            key={t.value}
+            type="button"
+            aria-pressed={tab === t.value}
+            className={tab === t.value ? 'is-active' : ''}
+            onClick={() => setTab(t.value)}
+          >
+            {t.label}<span className="order-tab-count">{byTab[t.value].length}</span>
+          </button>)}
+        </div>
       </div>
-      <div className="choice order-tabs" role="group" aria-label="Order category">
-        {TABS.map(t => <button
-          key={t.value}
-          type="button"
-          aria-pressed={tab === t.value}
-          className={tab === t.value ? 'is-active' : ''}
-          onClick={() => setTab(t.value)}
-        >
-          {t.label}<span className="order-tab-count">{byTab[t.value].length}</span>
-        </button>)}
+      <div className="section-toolbar-meta">
+        <p className="caption" aria-live="polite">{caption}{query.trim() ? ` · ${visible.length} matching` : ''}</p>
       </div>
-      <p className="caption" aria-live="polite">{caption}{query.trim() ? ` · ${visible.length} matching` : ''}</p>
     </div>
 
     {visible.length > 0 ? <ul className="order-ledger">

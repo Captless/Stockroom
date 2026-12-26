@@ -17,11 +17,11 @@ button { cursor: pointer; touch-action: manipulation; border: 0; background: non
 
 #root { height: 100dvh; display: flex; flex-direction: column; }
 
-.app { flex: 1 1 auto; min-height: 0; width: 100%; max-width: 1240px; margin: 0 auto; padding: 18px clamp(16px, 3vw, 40px) 16px; display: flex; flex-direction: column; overflow: hidden; }
+.app { flex: 1 1 auto; min-height: 0; width: 100%; max-width: 1240px; margin: 0 auto; padding: 18px clamp(16px, 3vw, 40px) 16px; display: flex; flex-direction: column; overflow: hidden; scroll-padding-top: 104px; }
 @media (pointer: coarse) { .app { padding-top: max(18px, env(safe-area-inset-top)); padding-left: max(var(--space), env(safe-area-inset-left)); padding-right: max(var(--space), env(safe-area-inset-right)); } }
-.page-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.page-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .page-head h1 { scroll-margin-top: 16px; }
-.list-section { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; margin-top: 22px; }
+.list-section { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; margin-top: 12px; }
 .list-heading { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-left: 2px; margin-bottom: 10px; }
 .surface { flex: 0 0 auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; display: grid; gap: 10px; }
 .caption { color: var(--muted); font-size: var(--fs-caption); }

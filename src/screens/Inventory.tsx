@@ -172,24 +172,26 @@ export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void
 
   return <>
     <div className="page-head"><h1>Inventory</h1><Button onClick={() => setAdding(true)}>+ Product</Button></div>
-    <div className="profit-row" aria-label="Profit tracker">
-      <p className="caption" aria-live="polite">{periodLabel} realized profit <strong className={`profit-amount tabular${profit > 0 ? ' positive' : profit < 0 ? ' negative' : ''}`}>{profit > 0 ? '+' : profit < 0 ? '-' : ''}{formatMoney(Math.abs(profit))}</strong></p>
-      <Choice<ProfitPeriod> label="Profit period" value={period} options={profitOptions} onChange={changePeriod} />
-    </div>
-    <div className="field">
-      <label htmlFor="inv-search">Search</label>
-      <input id="inv-search" name="q" className="control" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search" />
-    </div>
-    <section className="list-section">
-      <div className="list-heading">
-        <h2>Products · {visible.length}</h2>
-        <div className="list-heading-actions">
+    <div className="section-toolbar">
+      <div className="section-toolbar-row">
+        <div className="field">
+          <label className="sr-only" htmlFor="inv-search">Search</label>
+          <input id="inv-search" name="q" className="control" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search" />
+        </div>
+        <Choice<ProfitPeriod> label="Profit period" value={period} options={profitOptions} onChange={changePeriod} />
+      </div>
+      <div className="section-toolbar-meta">
+        <p className="caption" aria-live="polite">{periodLabel} realized profit <strong className={`profit-amount tabular${profit > 0 ? ' positive' : profit < 0 ? ' negative' : ''}`}>{profit > 0 ? '+' : profit < 0 ? '-' : ''}{formatMoney(Math.abs(profit))}</strong> · {visible.length} product{visible.length === 1 ? '' : 's'}</p>
+        <div className="section-toolbar-actions">
           {selecting ? <>
             <Button variant="text" onClick={exitSelect}>Cancel</Button>
             <Button onClick={() => setCheckoutProducts(products.filter(p => selected.includes(p.id) && p.stock > 0))} disabled={!selected.length}>Sell selected</Button>
           </> : <Button variant="text" onClick={() => setSelecting(true)}>Select</Button>}
         </div>
       </div>
+    </div>
+    <section className="list-section">
+      <h2 className="sr-only">Products · {visible.length}</h2>
       {visible.length > 0 ? <div className="product-table-wrap">
         <div className="product-table-scroll" role="region" aria-label="Products table" tabIndex={0}>
           <table className="product-table" role="table">
