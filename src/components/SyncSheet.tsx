@@ -19,8 +19,13 @@ export function SyncSheet({ open, onClose, notify, syncing }: { open: boolean; o
   const load = useCallback(async () => { setConfig(await getSyncConfig() ?? null) }, [])
   useEffect(() => {
     if (!open) return
-    void load()
     setEntered(''); setBusy(null); setConfirm(false); setError('')
+    void (async () => {
+      await load()
+      // Refresh the connected-device list from the room on open.
+      try { await attemptSync() } catch { /* Keep last known state if offline. */ }
+      await load()
+    })()
   }, [open, load])
 
   async function run(action: Exclude<Busy, null>, work: () => Promise<void>) {
@@ -32,7 +37,9 @@ export function SyncSheet({ open, onClose, notify, syncing }: { open: boolean; o
 
   const doCreate = () => run('create', async () => {
     await createSyncCode()
-    notify('Sync code created…')
+    const result = await attemptSync()
+    const suffix = result && result.deviceCount === 1 ? '' : 's'
+    notify(result ? `Sync code created · ${result.deviceCount} device${suffix}…` : 'Sync code created…')
   })
 
   const doJoin = () => run('join', async () => {
