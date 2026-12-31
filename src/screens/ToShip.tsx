@@ -10,7 +10,7 @@ import { Button, Choice } from '../components/ui'
 import { ImageLightbox } from '../components/ImageLightbox'
 import { ImagePreview } from '../components/ImagePreview'
 import { PhotoPlaceholder } from '../components/ProductThumb'
-import { withFeedback } from '../lib/feedback'
+import { pressEvent, withFeedback } from '../lib/feedback'
 import { Loading } from './common'
 
 type OrderTab = 'open' | 'history'
@@ -50,7 +50,7 @@ async function copyText(text: string) {
 
 function CopyBtn({ text }: { text: string }) {
   const [copied, setCopied] = useState(false)
-  return <button type="button" className="btn--text copy-btn" aria-label={`Copy ${text}`} aria-live="polite" onClick={async () => { await copyText(text); setCopied(true); setTimeout(() => setCopied(false), 1600) }}>{copied ? 'Copied' : 'Copy'}</button>
+  return <button type="button" className="btn--text copy-btn" aria-label={`Copy ${text}`} aria-live="polite" onClick={e => pressEvent(e, async () => { await copyText(text); setCopied(true); setTimeout(() => setCopied(false), 1600) })}>{copied ? 'Copied' : 'Copy'}</button>
 }
 
 function orderOutcomeTotals(order: Order) {
@@ -164,7 +164,7 @@ function OrderRow({ order, products, busy, expanded, onAction, onPreviewProof, o
       <div className="order-row-actions">
         {action && <Button className={`btn--order-action btn--order-action--${action}`} onClick={() => onAction(action)} disabled={busy} aria-label={actionAriaLabel(action, order.number)}>{actionLabel(action)}</Button>}
         {showIssue && <Button variant="text" onClick={onResolve} disabled={busy}>{issueLabel}</Button>}
-        <button type="button" className="order-expand-btn" onClick={onToggle} aria-expanded={expanded} aria-controls={panelId} aria-label={`${expanded ? 'Hide' : 'Show'} details for order ${orderNumber(order.number)}`}>
+        <button type="button" className="order-expand-btn" onClick={e => pressEvent(e, onToggle)} aria-expanded={expanded} aria-controls={panelId} aria-label={`${expanded ? 'Hide' : 'Show'} details for order ${orderNumber(order.number)}`}>
           <svg className={`chevron order-expand-icon${expanded ? ' is-open' : ''}`} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
         </button>
       </div>
@@ -223,7 +223,7 @@ function OrderRow({ order, products, busy, expanded, onAction, onPreviewProof, o
               <div className="detail-row"><dt>Tracking</dt><dd>
                 {trackingEdit ? (
                   <span className="tracking-edit">
-                    <input className="control" value={trackingDraft} onChange={e => setTrackingDraft(e.target.value)} aria-label={`Tracking for order ${orderNumber(order.number)}`} />
+                    <input className="control" name="tracking" autoComplete="off" value={trackingDraft} onChange={e => setTrackingDraft(e.target.value)} aria-label={`Tracking for order ${orderNumber(order.number)}`} />
                     <span className="tracking-edit-actions">
                       <Button variant="text" onClick={() => { onSaveTracking(order, trackingDraft); setTrackingEdit(false) }}>Save</Button>
                       <Button variant="text" onClick={() => { setTrackingEdit(false); setTrackingDraft(order.tracking ?? '') }}>Cancel</Button>
@@ -232,7 +232,7 @@ function OrderRow({ order, products, busy, expanded, onAction, onPreviewProof, o
                 ) : (
                   <>
                     {order.tracking || '—'}
-                    {!order.tracking && <button type="button" className="btn--text" onClick={() => { setTrackingEdit(true); setTrackingDraft('') }}>Add tracking</button>}
+                    {!order.tracking && <button type="button" className="btn--text" onClick={e => pressEvent(e, () => { setTrackingEdit(true); setTrackingDraft('') })}>Add tracking</button>}
                     {order.tracking && <CopyBtn text={order.tracking} />}
                   </>
                 )}
@@ -411,7 +411,7 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
             type="button"
             aria-pressed={tab === t.value}
             className={tab === t.value ? 'is-active' : ''}
-            onClick={() => selectTab(t.value)}
+            onClick={e => pressEvent(e, () => selectTab(t.value))}
           >
             {t.label}<span className="count-pill">{byTab[t.value].length}</span>
           </button>)}
@@ -424,7 +424,7 @@ export function ToShip({ notify, onUploadProof, onResolveOrder, focusOrderId = n
             type="button"
             aria-pressed={outcome === o.value}
             className={outcome === o.value ? 'is-active' : ''}
-            onClick={() => setOutcome(o.value)}
+            onClick={e => pressEvent(e, () => setOutcome(o.value))}
           >
             {o.label}<span className="count-pill">{o.count}</span>
           </button>)}

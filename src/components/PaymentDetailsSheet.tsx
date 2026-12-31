@@ -64,9 +64,9 @@ export function PaymentDetailsSheet({ open, onClose, notify }: {
         </div>}
         {processing && <p className="caption">Processing image…</p>}
       </div>
-      <Input label="Bank name" id="payment-bank" value={details.bankName ?? ''} onChange={e => setDetails(prev => ({ ...prev, bankName: e.target.value }))} placeholder="Bank name" />
-      <Input label="Account name" id="payment-account-name" value={details.accountName ?? ''} onChange={e => setDetails(prev => ({ ...prev, accountName: e.target.value }))} placeholder="Account name" />
-      <Input label="Account number" id="payment-account-number" inputMode="numeric" value={details.accountNumber ?? ''} onChange={e => setDetails(prev => ({ ...prev, accountNumber: e.target.value }))} placeholder="Account number" />
+      <Input label="Bank name" id="payment-bank" name="bankName" autoComplete="off" value={details.bankName ?? ''} onChange={e => setDetails(prev => ({ ...prev, bankName: e.target.value }))} placeholder="Bank name" />
+      <Input label="Account name" id="payment-account-name" name="accountName" autoComplete="off" value={details.accountName ?? ''} onChange={e => setDetails(prev => ({ ...prev, accountName: e.target.value }))} placeholder="Account name" />
+      <Input label="Account number" id="payment-account-number" name="accountNumber" inputMode="numeric" autoComplete="off" value={details.accountNumber ?? ''} onChange={e => setDetails(prev => ({ ...prev, accountNumber: e.target.value }))} placeholder="Account number" />
       {error && <p className="error" role="alert">{error}</p>}
       <div className="form-actions">
         <Button variant="text" onClick={onClose}>Cancel</Button>

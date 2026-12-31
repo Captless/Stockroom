@@ -3,7 +3,7 @@ import { recordOrderRefund, resolveOrder } from '../data/repository'
 import { formatMoney, parseMoney } from '../domain/money'
 import { orderNumber, orderProfit, orderTotal } from '../domain/orders'
 import { readProofImage } from '../domain/photo'
-import { withFeedback } from '../lib/feedback'
+import { pressEvent, withFeedback } from '../lib/feedback'
 import type { Order, OrderItem, Product } from '../domain/types'
 import { Button, Field, Sheet } from './ui'
 import { ProductThumb } from './ProductThumb'
@@ -176,14 +176,14 @@ export function OrderIssueSheet({ order, products, onClose, notify }: {
   return <Sheet open onClose={onClose} title={title} meta={`Total ${formatMoney(orderTotal(order))}`}>
     <form className="form" onSubmit={e => void submit(e)}>
       {kind === 'delivered' && <div className="choice" role="group" aria-label="Return mode">
-        <button type="button" aria-pressed={mode === 'return'} className={mode === 'return' ? 'is-active' : ''} onClick={() => setMode('return')}>Item returned</button>
-        <button type="button" aria-pressed={mode === 'refund-only'} className={mode === 'refund-only' ? 'is-active' : ''} onClick={() => setMode('refund-only')}>Item kept — refund only</button>
+        <button type="button" aria-pressed={mode === 'return'} className={mode === 'return' ? 'is-active' : ''} onClick={e => pressEvent(e, () => setMode('return'))}>Item returned</button>
+        <button type="button" aria-pressed={mode === 'refund-only'} className={mode === 'refund-only' ? 'is-active' : ''} onClick={e => pressEvent(e, () => setMode('refund-only'))}>Item kept — refund only</button>
       </div>}
 
       <div className="field">
         <label id="issue-reason-label">Reason</label>
         <div className="reason-chips" role="group" aria-labelledby="issue-reason-label">
-          {REASONS.map(r => <button key={r} type="button" className="reason-chip" aria-pressed={reason === r} onClick={() => { setReason(r); setError('') }}>{r}</button>)}
+          {REASONS.map(r => <button key={r} type="button" className="reason-chip" aria-pressed={reason === r} onClick={e => pressEvent(e, () => { setReason(r); setError('') })}>{r}</button>)}
         </div>
       </div>
 
@@ -197,10 +197,10 @@ export function OrderIssueSheet({ order, products, onClose, notify }: {
         {showRefund && <>
           <div className="form-grid">
             <Field label="Refund amount (₱)" htmlFor="issue-amount">
-              <input id="issue-amount" className="control" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder="Amount" />
+              <input id="issue-amount" name="amount" className="control" inputMode="decimal" autoComplete="off" value={amount} onChange={e => setAmount(e.target.value)} placeholder="Amount" />
             </Field>
             <Field label="Method" htmlFor="issue-method">
-              <select id="issue-method" className="control" value={method} onChange={e => setMethod(e.target.value)}>
+              <select id="issue-method" name="method" className="control" value={method} onChange={e => setMethod(e.target.value)}>
                 {METHODS.map(m => <option key={m} value={m}>{m}</option>)}
               </select>
             </Field>
@@ -217,7 +217,7 @@ export function OrderIssueSheet({ order, products, onClose, notify }: {
       </section>}
 
       <Field label="Note" htmlFor="issue-note">
-        <textarea id="issue-note" className="control" rows={2} value={note} onChange={e => setNote(e.target.value)} placeholder="Note" />
+        <textarea id="issue-note" name="note" className="control" autoComplete="off" rows={2} value={note} onChange={e => setNote(e.target.value)} placeholder="Note" />
       </Field>
 
       <div className="sell-summary caption" aria-live="polite">

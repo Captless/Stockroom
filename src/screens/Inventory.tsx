@@ -10,7 +10,7 @@ import { CheckoutSheet } from '../components/CheckoutSheet'
 import { ImagePreview } from '../components/ImagePreview'
 import { PhotoPlaceholder, ProductThumb, SoldSeal } from '../components/ProductThumb'
 import { ProductForm } from '../components/ProductForm'
-import { withFeedback } from '../lib/feedback'
+import { pressEvent, withFeedback } from '../lib/feedback'
 import { Loading } from './common'
 
 export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void; onOpenOrder: (id: string) => void }) {
@@ -101,7 +101,7 @@ export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void
     const sellButton = <Button className="btn--sell" variant={sold ? 'text' : 'primary'} onClick={() => handleSale(p)} disabled={busyId === p.id}>{sold ? 'Undo sale' : 'Sold'}</Button>
     const titleCell = selecting
       ? <span className="product-name-text">{p.title}</span>
-      : <button type="button" className="product-name-btn" onClick={() => setEditing(p)} aria-label={`Edit ${p.title}`}>{p.title}</button>
+      : <button type="button" className="product-name-btn" onClick={e => pressEvent(e, () => setEditing(p))} aria-label={`Edit ${p.title}`}>{p.title}</button>
     const lastEvent = lastSaleEvent(p)
     const linkedOrder = lastEvent?.orderId ? orders.find(o => o.id === lastEvent.orderId) : undefined
     const realized = saleEvents(p).reduce((s, e) => s + e.qty * (e.salePrice - e.costPrice), 0)
@@ -114,7 +114,7 @@ export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void
         <div className="table-item">
           <span className="table-thumb-wrap">
             {thumb
-              ? <button type="button" className="table-thumb" onClick={() => setPreviewing(p)} aria-label={`Preview photo of ${p.title}`}><img src={thumb} alt="" width={40} height={40} loading="lazy" decoding="async" /></button>
+              ? <button type="button" className="table-thumb" onClick={e => pressEvent(e, () => setPreviewing(p))} aria-label={`Preview photo of ${p.title}`}><img src={thumb} alt="" width={40} height={40} loading="lazy" decoding="async" /></button>
               : <span className="table-thumb" aria-hidden="true"><PhotoPlaceholder /></span>}
             {sold && <SoldSeal />}
           </span>
@@ -122,7 +122,7 @@ export function Inventory({ notify, onOpenOrder }: { notify: (m: string) => void
             {titleCell}
             <p className="caption product-desc">{p.description || 'No description'}</p>
             {sold && <p className="caption">Sold {formatDate(lastSaleAt(p))} · {soldQty(p)} sold · {formatSignedMoney(realized)}
-              {linkedOrder ? <> · <button type="button" className="order-chip" onClick={() => onOpenOrder(linkedOrder.id)} aria-label={`View order ${orderNumber(linkedOrder.number)}`}>{orderNumber(linkedOrder.number)} · {orderStatusLabel(linkedOrder)}</button></> : ''}
+              {linkedOrder ? <> · <button type="button" className="order-chip" onClick={e => pressEvent(e, () => onOpenOrder(linkedOrder.id))} aria-label={`View order ${orderNumber(linkedOrder.number)}`}>{orderNumber(linkedOrder.number)} · {orderStatusLabel(linkedOrder)}</button></> : ''}
             </p>}
           </div>
         </div>

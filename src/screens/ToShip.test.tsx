@@ -17,7 +17,7 @@ vi.mock('../data/repository', () => ({
   updateOrderTracking: vi.fn(async () => {}),
 }))
 vi.mock('../domain/photo', () => ({ readProofImage: vi.fn(async () => 'data:image/jpeg;base64,proof') }))
-vi.mock('../lib/feedback', () => ({ withFeedback: async (work: () => Promise<unknown>) => work() }))
+vi.mock('../lib/feedback', () => ({ withFeedback: async (work: () => Promise<unknown>) => work(), pressEvent: (_e: unknown, work: () => void) => work() }))
 
 const order = (patch: Partial<Order> = {}): Order => ({
   id: 'o1',

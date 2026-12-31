@@ -1,20 +1,24 @@
-import { Children, useEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react'
+import { Children, useEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type MouseEvent, type ReactNode, type SelectHTMLAttributes } from 'react'
 import { formatMoney } from '../domain/money'
+import { pressEvent } from '../lib/feedback'
 
 export const Chevron = () => <svg className="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
 
 export const Refresh = ({ spinning }: { spinning?: boolean }) => <svg className={spinning ? 'sync-icon is-spinning' : 'sync-icon'} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'text'; loading?: boolean }
-export function Button({ type = 'button', variant = 'primary', loading, className = '', children, disabled, ...rest }: ButtonProps) {
-  return <button {...rest} type={type} disabled={disabled || loading} className={`btn btn--${variant} ${className}`}>
+export function Button({ type = 'button', variant = 'primary', loading, className = '', children, disabled, onClick, ...rest }: ButtonProps) {
+  const handleClick = onClick && type !== 'submit'
+    ? (e: MouseEvent<HTMLButtonElement>) => pressEvent(e, () => onClick(e))
+    : onClick
+  return <button {...rest} type={type} disabled={disabled || loading} onClick={handleClick} className={`btn btn--${variant} ${className}`}>
     {loading ? 'Saving…' : children}
   </button>
 }
 
 export function Choice<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
   return <div className="choice" role="group" aria-label={label}>{options.map(o =>
-    <button key={o.value} type="button" aria-pressed={value === o.value} className={value === o.value ? 'is-active' : ''} onClick={() => onChange(o.value)}>{o.label}</button>
+    <button key={o.value} type="button" aria-pressed={value === o.value} className={value === o.value ? 'is-active' : ''} onClick={e => pressEvent(e, () => onChange(o.value))}>{o.label}</button>
   )}</div>
 }
 
@@ -43,7 +47,7 @@ export function ListRow({ primary, secondary, amount, onClick, trailing, tone }:
   const cls = onClick ? 'row row--button' : 'row'
   const btnCls = onClick && tone === 'danger' ? ' btn btn--danger' : ''
   return onClick
-    ? <li><button type="button" className={cls + btnCls} onClick={onClick}>{inner}</button></li>
+    ? <li><button type="button" className={cls + btnCls} onClick={e => pressEvent(e, onClick)}>{inner}</button></li>
     : <li className={cls}>{inner}</li>
 }
 
@@ -69,7 +73,7 @@ export function Sheet({ open, onClose, title, meta, children }: { open: boolean;
     <button type="button" className="backdrop" aria-label={`Close ${title}`} onClick={onClose} />
     <div className="sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}>
       <div className="sheet-head"><div className="sheet-title"><h2>{title}</h2>{meta && <span className="sheet-meta">{meta}</span>}</div><button type="button" className="btn btn--text" onClick={onClose}>Close</button></div>
-      {children}
+      <div className="sheet-body">{children}</div>
     </div>
   </>
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { MIN_FEEDBACK_MS, prefersReducedMotion, withFeedback } from './feedback'
+import { MIN_FEEDBACK_MS, PRESS_MS, prefersReducedMotion, press, pressEvent, withFeedback } from './feedback'
 
 const originalMatchMedia = window.matchMedia
 
@@ -52,6 +52,39 @@ describe('withFeedback', () => {
     expect(prefersReducedMotion()).toBe(true)
 
     await expect(withFeedback(async () => 'instant')).resolves.toBe('instant')
+    expect(vi.getTimerCount()).toBe(0)
+  })
+})
+
+describe('press', () => {
+  it('holds the press state before running the action', () => {
+    vi.useFakeTimers()
+    mockReducedMotion(false)
+    const work = vi.fn()
+    const target = document.createElement('button')
+    press(work, target)
+    expect(work).not.toHaveBeenCalled()
+    expect(target.classList.contains('is-pressing')).toBe(true)
+    vi.advanceTimersByTime(PRESS_MS)
+    expect(work).toHaveBeenCalledTimes(1)
+    expect(target.classList.contains('is-pressing')).toBe(false)
+  })
+
+  it('runs immediately when reduced motion is requested', () => {
+    vi.useFakeTimers()
+    mockReducedMotion(true)
+    const work = vi.fn()
+    press(work)
+    expect(work).toHaveBeenCalledTimes(1)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('keeps keyboard activation immediate', () => {
+    vi.useFakeTimers()
+    mockReducedMotion(false)
+    const work = vi.fn()
+    pressEvent({ detail: 0, currentTarget: document.createElement('button') }, work)
+    expect(work).toHaveBeenCalledTimes(1)
     expect(vi.getTimerCount()).toBe(0)
   })
 })
