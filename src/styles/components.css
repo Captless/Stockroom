@@ -42,14 +42,14 @@ textarea.control { min-height: 92px; resize: vertical; }
 .empty { margin: 0; padding: 32px 16px; color: var(--muted); font-size: var(--fs-body); text-align: center; }
 
 .backdrop { position: fixed; inset: 0; z-index: 40; background: rgb(28 30 26 / 0.32); width: 100%; min-height: 100%; animation: fade-in var(--dur-base) var(--ease-out) both; }
-.sheet { position: fixed; inset: auto 0 0 0; z-index: 41; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow); max-height: calc(100dvh - env(safe-area-inset-top) - 12px); overflow: hidden; animation: sheet-in var(--dur-slow) var(--ease-out) both; }
-@media (pointer: fine) { .sheet { inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: min(460px, 92vw); max-height: calc(100dvh - 32px); border-bottom: 1px solid var(--line); border-radius: var(--radius-lg); animation-name: sheet-in-desktop; } }
-.sheet-head { flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: 22px var(--space) 0; margin-bottom: 20px; }
-.sheet-body { flex: 1 1 auto; min-height: 0; padding: 0 var(--space) calc(40px + env(safe-area-inset-bottom)); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.sheet { position: fixed; inset: 0; z-index: 41; display: flex; flex-direction: column; background: var(--surface); border: 0; border-radius: 0; box-shadow: none; overflow: hidden; animation: fade-in var(--dur-base) var(--ease-out) both; }
+@media (min-width: 720px) and (pointer: fine) { .sheet { inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: min(460px, 92vw); max-height: calc(100dvh - 32px); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow); animation-name: sheet-in-desktop; animation-duration: var(--dur-slow); } }
+.sheet-head { flex: 0 0 auto; display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: calc(env(safe-area-inset-top) + 10px) max(var(--space), env(safe-area-inset-right)) 10px max(var(--space), env(safe-area-inset-left)); border-bottom: 1px solid var(--line); }
+.sheet-body { flex: 1 1 auto; min-height: 0; padding: var(--space) max(var(--space), env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(var(--space), env(safe-area-inset-left)); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .sheet-body::-webkit-scrollbar { width: 6px; }
 .sheet-body::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
 .sheet-body :focus-visible { scroll-margin-block: calc(var(--space) * 2); }
-@media (pointer: fine) { .sheet-body { padding-bottom: var(--space); } }
+@media (min-width: 720px) and (pointer: fine) { .sheet-head { padding: 22px var(--space) 0; margin-bottom: 20px; border-bottom: 0; } .sheet-body { padding: 0 var(--space) var(--space); } }
 .sheet-title { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .sheet-meta { color: var(--muted); font-size: var(--fs-caption); }
 .form { display: grid; gap: var(--space-4); }
@@ -248,7 +248,6 @@ button.order-item-thumb-btn:focus-visible { outline: 2px solid var(--accent); ou
 @keyframes rail-pop { 0% { transform: scale(0.7); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
 @keyframes rail-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(28 30 26 / 0.28); } 50% { box-shadow: 0 0 0 5px rgb(28 30 26 / 0); } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes sheet-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes sheet-in-desktop { from { opacity: 0; transform: translate(-50%, calc(-50% + 10px)); } to { opacity: 1; transform: translate(-50%, -50%); } }
 @keyframes toast-in { from { opacity: 0; transform: translateX(-50%) translateY(6px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
 
