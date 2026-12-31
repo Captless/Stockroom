@@ -328,17 +328,20 @@ export const deleteSyncConfig = () => deleteSetting('sync')
 export const getPaymentDetails = () => getSetting<PaymentDetails>('payment')
 export const setPaymentDetails = (details: PaymentDetails) => setSetting('payment', details)
 
-export async function getSyncSnapshot(deviceId: string): Promise<SyncSnapshot> {
-  const products = await db.products.toArray()
-  return { format: 1, deviceId, savedAt: now(), products }
+export async function getSyncSnapshot(deviceId: string, deviceLabel?: string): Promise<SyncSnapshot> {
+  const [products, orders] = await Promise.all([db.products.toArray(), db.orders.toArray()])
+  return { format: 2, deviceId, savedAt: now(), products, orders, deviceLabel }
 }
 
 export async function applySyncSnapshot(snapshot: SyncSnapshot) {
-  if (snapshot?.format !== 1 || !Array.isArray(snapshot.products)) {
+  if ((snapshot?.format !== 1 && snapshot?.format !== 2) || !Array.isArray(snapshot.products)) {
     throw new Error('Invalid sync data…')
   }
-  await db.transaction('rw', db.products, async () => {
+  const orders = snapshot.format === 2 && Array.isArray(snapshot.orders) ? snapshot.orders : []
+  await db.transaction('rw', db.products, db.orders, async () => {
     await db.products.clear()
     await db.products.bulkPut(snapshot.products)
+    await db.orders.clear()
+    await db.orders.bulkPut(orders)
   })
 }

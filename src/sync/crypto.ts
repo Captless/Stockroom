@@ -1,8 +1,8 @@
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
-const GROUPS = 2
+const GROUPS = 1
 const GROUP_LENGTH = 4
 const CODE_LENGTH = GROUPS * GROUP_LENGTH
-const VALID_LENGTHS = [8, 16, 24]
+const VALID_LENGTHS = [4, 8, 16, 24]
 
 export function generateSyncCode(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(CODE_LENGTH))

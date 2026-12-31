@@ -96,23 +96,34 @@ export interface Product {
   deletedAt?: Timestamp
 }
 
+export interface SyncDevice {
+  deviceId: ID
+  label?: string
+  savedAt?: Timestamp
+}
+
 export interface SyncConfig {
   code: string
   deviceId: ID
   createdAt: Timestamp
   lastSyncAt?: Timestamp
   deviceCount?: number
+  deviceLabel?: string
+  devices?: SyncDevice[]
 }
 
 export interface SyncBlob {
   deviceId: ID
-  savedAt: Timestamp
+  savedAt?: Timestamp
   blob: string
+  label?: string
 }
 
 export interface SyncSnapshot {
-  format: 1
+  format: 1 | 2
   deviceId: ID
   savedAt: Timestamp
   products: Product[]
+  orders?: Order[]
+  deviceLabel?: string
 }

@@ -20,13 +20,15 @@ export const onRequestPut = async ({ request, env, params }: Context): Promise<R
   if (!env.SYNC_KV) return json({ error: 'Sync storage is not configured.' }, 503)
   const device = String(params.device ?? '')
   if (!DEVICE.test(device)) return json({ error: 'Invalid device.' }, 400)
-  let body: { room?: string; blob?: string }
+  let body: { room?: string; blob?: string; label?: string; savedAt?: number }
   try { body = await request.json() as typeof body }
   catch { return json({ error: 'Invalid request.' }, 400) }
   if (!body.room || !ROOM.test(body.room) || typeof body.blob !== 'string' || body.blob.length > 1_000_000) {
     return json({ error: 'Invalid sync payload.' }, 400)
   }
-  await env.SYNC_KV.put(keyFor(body.room, device), body.blob)
+  const label = typeof body.label === 'string' ? body.label.slice(0, 60) : undefined
+  const savedAt = typeof body.savedAt === 'number' ? body.savedAt : Date.now()
+  await env.SYNC_KV.put(keyFor(body.room, device), JSON.stringify({ blob: body.blob, label, savedAt }))
   return json({ ok: true })
 }
 

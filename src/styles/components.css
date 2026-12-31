@@ -244,6 +244,10 @@ button.order-item-thumb-btn:focus-visible { outline: 2px solid var(--accent); ou
 .sync-code { padding: 12px; background: var(--surface); border: 1px dashed var(--line); border-radius: var(--radius); font-family: var(--font-mono); font-size: var(--fs-strong); letter-spacing: 0.06em; word-break: break-all; }
 .sync-code-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .sync-code-row .sync-code { flex: 1; min-width: 0; }
+.sync-devices { list-style: none; margin: 0; padding: 0; display: grid; }
+.sync-device { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space); padding: var(--space-4) 0; border-top: 1px solid var(--line); font-family: var(--font-mono); font-size: var(--fs-caption); }
+.sync-device:first-child { border-top: 0; }
+.sync-device-time { color: var(--muted); white-space: nowrap; }
 
 @keyframes rail-pop { 0% { transform: scale(0.7); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
 @keyframes rail-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(28 30 26 / 0.28); } 50% { box-shadow: 0 0 0 5px rgb(28 30 26 / 0); } }
@@ -476,7 +480,10 @@ button.order-item-thumb-btn:focus-visible { outline: 2px solid var(--accent); ou
   .product-table tbody tr:not(.table-group) td.col-select { min-width: 44px; min-height: 44px; display: grid; place-items: center; }
 }
 @media (max-width: 719px) {
-  .app { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  /* Full-bleed phone cards: no side gutter, no frame, ruled edges only. */
+  .section-toolbar, .product-table-wrap, .order-ledger, .list, .surface {
+    border-left: 0; border-right: 0; border-radius: 0; box-shadow: none;
+  }
 }
 
 /* === Settings receipt === */

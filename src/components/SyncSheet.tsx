@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getSyncConfig } from '../data/repository'
+import { formatDateTime } from '../domain/money'
+import type { SyncDevice } from '../domain/types'
 import { createSyncCode, attemptSync, disconnectSync, joinSync } from '../sync/client'
 import { withFeedback } from '../lib/feedback'
 import { Button, Input, Refresh, Sheet } from './ui'
 
 type Busy = 'create' | 'join' | 'sync' | 'disconnect' | 'copy' | null
+type Config = { code: string; deviceId: string; deviceCount?: number; lastSyncAt?: number; devices?: SyncDevice[] }
 
 export function SyncSheet({ open, onClose, notify, syncing }: { open: boolean; onClose: () => void; notify: (message: string) => void; syncing: boolean }) {
-  const [config, setConfig] = useState<{ code: string; deviceCount?: number; lastSyncAt?: number } | null>(null)
+  const [config, setConfig] = useState<Config | null>(null)
   const [entered, setEntered] = useState('')
   const [busy, setBusy] = useState<Busy>(null)
   const [confirm, setConfirm] = useState(false)
@@ -73,7 +76,7 @@ export function SyncSheet({ open, onClose, notify, syncing }: { open: boolean; o
           </div>
           <p className="caption">or</p>
           <div className="settings-block">
-            <Input id="sync-code" label="Sync code" value={entered} onChange={e => setEntered(e.target.value.toUpperCase())} placeholder="XXXX-XXXX" autoCapitalize="characters" autoCorrect="off" spellCheck={false} style={{ textTransform: 'uppercase' }} />
+            <Input id="sync-code" label="Sync code" value={entered} onChange={e => setEntered(e.target.value.toUpperCase())} placeholder="XXXX" autoCapitalize="characters" autoCorrect="off" spellCheck={false} style={{ textTransform: 'uppercase' }} />
             <div className="settings-actions"><Button loading={busy === 'join'} onClick={doJoin} disabled={!entered.trim()}>Connect</Button></div>
           </div>
         </>
@@ -87,8 +90,15 @@ export function SyncSheet({ open, onClose, notify, syncing }: { open: boolean; o
               <p className="sync-status" aria-live="polite">{syncStatus}</p>
             </div>
           </div>
+          {!!config.devices?.length && <div className="settings-block">
+            <p className="caption">Connected devices</p>
+            <ul className="sync-devices">{config.devices.map(d => <li key={d.deviceId} className="sync-device">
+              <span className="truncate">{d.label ?? 'Device'}{d.deviceId === config.deviceId ? ' · This device' : ''}</span>
+              <span className="sync-device-time">{d.savedAt ? formatDateTime(d.savedAt) : ''}</span>
+            </li>)}</ul>
+          </div>}
           <div className="settings-block">
-            <p className="caption">Stops syncing this device. Local products stay.</p>
+            <p className="caption">Stops syncing this device. Local data stays.</p>
             <div className="settings-actions"><Button variant="text" onClick={doDisconnect}>{confirm ? 'Confirm disconnect' : 'Disconnect'}</Button></div>
           </div>
         </>

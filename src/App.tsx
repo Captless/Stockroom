@@ -48,7 +48,10 @@ export default function App() {
   ]
   const dataSignature = useMemo(() => {
     if (!data) return ''
-    return data.products.map(p => `${p.id}:${p.updatedAt}`).sort().join(',')
+    return [
+      ...data.products.map(p => `p:${p.id}:${p.updatedAt}`),
+      ...data.orders.map(o => `o:${o.id}:${o.updatedAt}`),
+    ].sort().join(',')
   }, [data])
   const lastSignature = useRef('')
 
